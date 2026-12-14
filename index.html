@@ -1,0 +1,2787 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Baldur's Gate 3 — Quest Tracker / Suivi des Quêtes</title>
+  <style>
+    :root {
+      --bg-body: #0c0d11;
+      --bg-panel: #14161d;
+      --bg-card: #1a1d26;
+      --bg-card-hover: #212531;
+      --bg-input: #101218;
+      --border-subtle: #2b2f3e;
+      --border-gold: #8c6d3b;
+      --gold-primary: #d4af37;
+      --gold-light: #f1d57a;
+      --gold-dim: rgba(212, 175, 55, 0.14);
+      --text-main: #e8e6e1;
+      --text-muted: #989ba6;
+      --text-dim: #656975;
+
+      /* Badges & Types */
+      --main-color: #e5b842;
+      --main-bg: rgba(229, 184, 66, 0.14);
+      --side-color: #6ab0f3;
+      --side-bg: rgba(106, 176, 243, 0.14);
+      --comp-color: #b589f7;
+      --comp-bg: rgba(181, 137, 247, 0.14);
+
+      /* Alignements / Runs */
+      --hero-color: #4ade80;
+      --hero-bg: rgba(74, 222, 128, 0.12);
+      --durge-color: #f43f5e;
+      --durge-bg: rgba(244, 63, 94, 0.15);
+      --evil-color: #fb923c;
+      --evil-bg: rgba(251, 146, 60, 0.14);
+      --ponr-color: #ef4444;
+      --ponr-bg: rgba(239, 68, 68, 0.16);
+
+      --radius: 8px;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-body);
+      background-image:
+        radial-gradient(circle at 15% 0%, rgba(140, 109, 59, 0.12), transparent 40%),
+        radial-gradient(circle at 85% 10%, rgba(120, 35, 55, 0.1), transparent 40%);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding-bottom: 4rem;
+    }
+
+    h1, h2, h3, .serif {
+      font-family: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
+      letter-spacing: 0.02em;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(180deg, #161822 0%, #0e1015 100%);
+      border-bottom: 1px solid var(--border-gold);
+      padding: 1.35rem 1.25rem;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.65);
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .title-block h1 {
+      font-size: 1.55rem;
+      color: var(--gold-primary);
+      text-shadow: 0 2px 8px rgba(212, 175, 55, 0.25);
+    }
+
+    .title-block p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .header-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    /* Language Switcher */
+    .lang-switcher {
+      display: inline-flex;
+      background: var(--bg-input);
+      border: 1px solid var(--border-gold);
+      border-radius: var(--radius);
+      padding: 2px;
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 0.35rem 0.65rem;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+    }
+
+    .lang-btn:hover {
+      color: var(--gold-light);
+      background: transparent;
+    }
+
+    .lang-btn.active {
+      background: var(--gold-primary);
+      color: #0e1015;
+    }
+
+    .data-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    button.action-btn {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      padding: 0.45rem 0.8rem;
+      border-radius: var(--radius);
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    button.action-btn:hover {
+      border-color: var(--gold-primary);
+      background: var(--bg-card-hover);
+      color: var(--gold-light);
+    }
+
+    button.btn-danger {
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
+    button.btn-danger:hover {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: #ef4444;
+      color: #fff;
+    }
+
+    /* Global Progress */
+    .global-progress-wrap {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius);
+      padding: 0.7rem 1rem;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .progress-header strong {
+      color: var(--gold-light);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: #1d202b;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #2a2e3d;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #9b7729 0%, #d4af37 60%, #f7df8b 100%);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Controls & Filters */
+    .controls-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius);
+      padding: 1.1rem;
+      margin: 1.25rem auto;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .search-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .search-box {
+      flex: 1 1 280px;
+      position: relative;
+    }
+
+    .search-box input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      padding: 0.6rem 0.9rem 0.6rem 2.2rem;
+      border-radius: var(--radius);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-box input:focus {
+      border-color: var(--gold-primary);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 0.75rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      pointer-events: none;
+    }
+
+    .quick-toggles {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .filters-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .filter-group label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    select {
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      padding: 0.5rem 0.7rem;
+      border-radius: var(--radius);
+      font-size: 0.85rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    select:focus {
+      border-color: var(--gold-primary);
+    }
+
+    /* Legend */
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem 1.2rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      padding-top: 0.4rem;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* Act Accordions */
+    .act-section {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius);
+      margin-bottom: 1.25rem;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .act-header {
+      background: linear-gradient(90deg, #1b1e29 0%, #151720 100%);
+      padding: 1rem 1.25rem;
+      cursor: pointer;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      border-bottom: 1px solid var(--border-subtle);
+      user-select: none;
+      transition: background 0.2s;
+    }
+
+    .act-header:hover {
+      background: #202432;
+    }
+
+    .act-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .chevron {
+      color: var(--gold-primary);
+      font-size: 0.9rem;
+      transition: transform 0.25s ease;
+      display: inline-block;
+    }
+
+    .act-section.collapsed .chevron {
+      transform: rotate(-90deg);
+    }
+
+    .act-section.collapsed .act-body {
+      display: none;
+    }
+
+    .act-title-wrap h2 {
+      font-size: 1.22rem;
+      color: var(--gold-light);
+    }
+
+    .act-stats {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      min-width: 210px;
+    }
+
+    .act-count {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mini-track {
+      width: 110px;
+      height: 7px;
+      background: #0f1117;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #2b2f3e;
+    }
+
+    .mini-fill {
+      height: 100%;
+      background: var(--gold-primary);
+      transition: width 0.3s ease;
+    }
+
+    .act-body {
+      padding: 1rem 1.25rem 1.25rem;
+    }
+
+    /* Zone Sub-headers */
+    .zone-group {
+      margin-bottom: 1.35rem;
+    }
+
+    .zone-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .zone-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.45rem 0.75rem;
+      background: rgba(212, 175, 55, 0.06);
+      border-left: 3px solid var(--gold-primary);
+      border-radius: 0 6px 6px 0;
+      margin-bottom: 0.65rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .zone-header h3 {
+      font-size: 1rem;
+      color: #e4d4a7;
+      font-weight: 600;
+    }
+
+    .zone-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .zone-group.collapsed .quest-list {
+      display: none;
+    }
+
+    /* Quest List & Cards */
+    .quest-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .quest-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-left: 4px solid var(--side-color);
+      border-radius: 6px;
+      padding: 0.7rem 0.9rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.85rem;
+      transition: all 0.16s ease;
+    }
+
+    .quest-card:hover {
+      background: var(--bg-card-hover);
+      border-color: #3a4054;
+    }
+
+    .quest-card.type-main {
+      border-left-color: var(--main-color);
+    }
+
+    .quest-card.type-companion {
+      border-left-color: var(--comp-color);
+    }
+
+    .quest-card.type-side {
+      border-left-color: var(--side-color);
+    }
+
+    .quest-card.completed {
+      opacity: 0.56;
+      background: #13151c;
+    }
+
+    .quest-card.completed .quest-title {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    /* Custom Checkbox */
+    .quest-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      min-width: 20px;
+      border: 2px solid #52586e;
+      border-radius: 4px;
+      background: var(--bg-input);
+      cursor: pointer;
+      margin-top: 2px;
+      position: relative;
+      transition: all 0.15s ease;
+    }
+
+    .quest-checkbox:hover {
+      border-color: var(--gold-primary);
+    }
+
+    .quest-checkbox:checked {
+      background: var(--gold-primary);
+      border-color: var(--gold-primary);
+    }
+
+    .quest-checkbox:checked::after {
+      content: "✓";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -52%);
+      color: #0e1015;
+      font-weight: 900;
+      font-size: 13px;
+    }
+
+    .quest-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .quest-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .quest-title {
+      font-weight: 600;
+      font-size: 0.96rem;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .badge-main {
+      background: var(--main-bg);
+      color: var(--main-color);
+      border: 1px solid rgba(229, 184, 66, 0.35);
+    }
+
+    .badge-side {
+      background: var(--side-bg);
+      color: var(--side-color);
+      border: 1px solid rgba(106, 176, 243, 0.3);
+    }
+
+    .badge-companion {
+      background: var(--comp-bg);
+      color: var(--comp-color);
+      border: 1px solid rgba(181, 137, 247, 0.35);
+    }
+
+    .badge-hero {
+      background: var(--hero-bg);
+      color: var(--hero-color);
+      border: 1px solid rgba(74, 222, 128, 0.3);
+    }
+
+    .badge-durge {
+      background: var(--durge-bg);
+      color: var(--durge-color);
+      border: 1px solid rgba(244, 63, 94, 0.35);
+    }
+
+    .badge-evil {
+      background: var(--evil-bg);
+      color: var(--evil-color);
+      border: 1px solid rgba(251, 146, 60, 0.35);
+    }
+
+    .badge-ponr {
+      background: var(--ponr-bg);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.5);
+    }
+
+    .quest-desc {
+      font-size: 0.83rem;
+      color: var(--text-muted);
+    }
+
+    .ponr-note {
+      margin-top: 0.35rem;
+      font-size: 0.78rem;
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.09);
+      border-left: 2px solid var(--ponr-color);
+      padding: 0.25rem 0.55rem;
+      border-radius: 0 4px 4px 0;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      background: var(--bg-panel);
+      border: 1px dashed var(--border-subtle);
+      border-radius: var(--radius);
+      color: var(--text-muted);
+    }
+
+    #importInput {
+      display: none;
+    }
+
+    @media (max-width: 640px) {
+      header {
+        position: static;
+      }
+      .title-block h1 {
+        font-size: 1.28rem;
+      }
+      .act-stats {
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="container">
+      <div class="header-top">
+        <div class="title-block">
+          <h1 id="uiTitle"></h1>
+          <p id="uiSubtitle"></p>
+        </div>
+        <div class="header-right">
+          <div class="lang-switcher" role="group" aria-label="Language / Langue">
+            <button type="button" class="lang-btn" id="langFr" data-lang="fr">FR</button>
+            <button type="button" class="lang-btn" id="langEn" data-lang="en">EN</button>
+          </div>
+          <div class="data-actions">
+            <button type="button" class="action-btn" id="btnExport"></button>
+            <button type="button" class="action-btn" id="btnImport"></button>
+            <input type="file" id="importInput" accept=".json,application/json" />
+            <button type="button" class="action-btn btn-danger" id="btnReset"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="global-progress-wrap">
+        <div class="progress-header">
+          <span id="uiGlobalProgressLabel"></span>
+          <strong id="globalProgressText">0 / 0 (0 %)</strong>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="globalProgressBar"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="controls-panel" id="uiFiltersAria">
+      <div class="search-row">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="searchInput" />
+        </div>
+        <div class="quick-toggles">
+          <button type="button" class="action-btn" id="btnExpandAll"></button>
+          <button type="button" class="action-btn" id="btnCollapseAll"></button>
+        </div>
+      </div>
+
+      <div class="filters-grid">
+        <div class="filter-group">
+          <label for="filterStatus" id="lblStatus"></label>
+          <select id="filterStatus"></select>
+        </div>
+
+        <div class="filter-group">
+          <label for="filterAct" id="lblAct"></label>
+          <select id="filterAct"></select>
+        </div>
+
+        <div class="filter-group">
+          <label for="filterType" id="lblType"></label>
+          <select id="filterType"></select>
+        </div>
+
+        <div class="filter-group">
+          <label for="filterRun" id="lblRun"></label>
+          <select id="filterRun"></select>
+        </div>
+      </div>
+
+      <div class="legend-bar" id="legendBar"></div>
+    </section>
+
+    <div id="questsRoot"></div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // DICTIONNAIRE D'INTERFACE (FR / EN)
+    // =========================================================================
+    const UI_TEXT = {
+      fr: {
+        pageTitle: "Baldur's Gate 3 — Suivi des Quêtes",
+        title: "Baldur's Gate 3 — Journal de Quêtes",
+        subtitle: "Suivi complet par Acte, Zone, Compagnon et Orientation de Run (FR / EN Officiel)",
+        exportBtn: "⬇ Exporter JSON",
+        exportTitle: "Exporter la progression en JSON",
+        importBtn: "⬆ Importer JSON",
+        importTitle: "Importer une sauvegarde JSON",
+        resetBtn: "↺ Réinitialiser",
+        resetTitle: "Réinitialiser toutes les cases cochées",
+        globalProgress: "Progression globale de la run",
+        progressFormat: (done, total, pct) => `${done} / ${total} quêtes (${pct} %)`,
+        actCountFormat: (done, total, pct) => `${done} / ${total} (${pct} %)`,
+        zoneMetaFormat: (done, shown, collapsed) => `${done} / ${shown} affichées ${collapsed ? "▸" : "▾"}`,
+        searchPlaceholder: "Rechercher une quête, un PNJ (Halsin, Tatie Ethel, Raphaël...), un lieu...",
+        expandAll: "Tout déplier",
+        collapseAll: "Tout replier",
+        lblStatus: "Statut",
+        lblAct: "Acte",
+        lblType: "Type de quête",
+        lblRun: "Orientation / Alerte",
+        statusOpts: [
+          { value: "all", label: "Tout afficher" },
+          { value: "todo", label: "À faire" },
+          { value: "done", label: "Terminé" }
+        ],
+        actOpts: [
+          { value: "all", label: "Tous les Actes (I, II & III)" },
+          { value: "1", label: "Acte I — Rivage, Tréfonds Obscurs & Col" },
+          { value: "2", label: "Acte II — Terres maudites par les ombres" },
+          { value: "3", label: "Acte III — Porte de Baldur" }
+        ],
+        typeOpts: [
+          { value: "all", label: "Tous les types" },
+          { value: "main", label: "Quête Principale" },
+          { value: "side", label: "Quête Secondaire" },
+          { value: "companion", label: "Compagnon / Origine" }
+        ],
+        runOpts: [
+          { value: "all", label: "Toutes les orientations" },
+          { value: "hero", label: "Standard / Héroïque" },
+          { value: "durge", label: "Sombre Pulsation (Dark Urge)" },
+          { value: "evil", label: "Voie Impitoyable / L'Absolue" },
+          { value: "ponr", label: "⚠️ Points de non-retour uniquement" }
+        ],
+        legend: [
+          { color: "var(--main-color)", text: "Principale" },
+          { color: "var(--side-color)", text: "Secondaire" },
+          { color: "var(--comp-color)", text: "Compagnon / Origine" },
+          { color: "var(--hero-color)", text: "Héroïque" },
+          { color: "var(--durge-color)", text: "Sombre Pulsation" },
+          { color: "var(--evil-color)", text: "Voie Impitoyable" },
+          { color: "var(--ponr-color)", text: "Point de non-retour" }
+        ],
+        emptyState: "Aucune quête ne correspond aux filtres sélectionnés.",
+        ponrBadge: "⚠️ Point de non-retour",
+        ponrPrefix: "Attention :",
+        confirmReset: "Voulez-vous vraiment réinitialiser toute votre progression ? Toutes les cases cochées seront effacées.",
+        invalidJson: "Format de fichier JSON invalide.",
+        readJsonError: "Impossible de lire le fichier JSON.",
+        importSuccess: (count) => `Import réussi : ${count} quête(s) restaurée(s).`
+      },
+      en: {
+        pageTitle: "Baldur's Gate 3 — Quest Tracker",
+        title: "Baldur's Gate 3 — Quest Journal",
+        subtitle: "Complete tracking by Act, Zone, Companion & Run Orientation (Official FR / EN)",
+        exportBtn: "⬇ Export JSON",
+        exportTitle: "Export progress as JSON",
+        importBtn: "⬆ Import JSON",
+        importTitle: "Import a JSON save file",
+        resetBtn: "↺ Reset",
+        resetTitle: "Reset all checked quests",
+        globalProgress: "Overall Run Progress",
+        progressFormat: (done, total, pct) => `${done} / ${total} quests (${pct}%)`,
+        actCountFormat: (done, total, pct) => `${done} / ${total} (${pct}%)`,
+        zoneMetaFormat: (done, shown, collapsed) => `${done} / ${shown} shown ${collapsed ? "▸" : "▾"}`,
+        searchPlaceholder: "Search a quest, NPC (Halsin, Auntie Ethel, Raphael...), location...",
+        expandAll: "Expand all",
+        collapseAll: "Collapse all",
+        lblStatus: "Status",
+        lblAct: "Act",
+        lblType: "Quest Type",
+        lblRun: "Orientation / Warning",
+        statusOpts: [
+          { value: "all", label: "Show all" },
+          { value: "todo", label: "To do" },
+          { value: "done", label: "Completed" }
+        ],
+        actOpts: [
+          { value: "all", label: "All Acts (I, II & III)" },
+          { value: "1", label: "Act I — Coast, Underdark & Mountain Pass" },
+          { value: "2", label: "Act II — Shadow-Cursed Lands" },
+          { value: "3", label: "Act III — Baldur's Gate" }
+        ],
+        typeOpts: [
+          { value: "all", label: "All quest types" },
+          { value: "main", label: "Main Quest" },
+          { value: "side", label: "Side Quest" },
+          { value: "companion", label: "Companion / Origin" }
+        ],
+        runOpts: [
+          { value: "all", label: "All orientations" },
+          { value: "hero", label: "Standard / Heroic" },
+          { value: "durge", label: "The Dark Urge" },
+          { value: "evil", label: "Ruthless / The Absolute" },
+          { value: "ponr", label: "⚠️ Points of No Return only" }
+        ],
+        legend: [
+          { color: "var(--main-color)", text: "Main" },
+          { color: "var(--side-color)", text: "Side" },
+          { color: "var(--comp-color)", text: "Companion / Origin" },
+          { color: "var(--hero-color)", text: "Heroic" },
+          { color: "var(--durge-color)", text: "The Dark Urge" },
+          { color: "var(--evil-color)", text: "Ruthless" },
+          { color: "var(--ponr-color)", text: "Point of No Return" }
+        ],
+        emptyState: "No quests match the current filters.",
+        ponrBadge: "⚠️ Point of No Return",
+        ponrPrefix: "Warning:",
+        confirmReset: "Are you sure you want to reset all progress? Every checked quest will be cleared.",
+        invalidJson: "Invalid JSON file format.",
+        readJsonError: "Unable to read the JSON file.",
+        importSuccess: (count) => `Import successful: ${count} quest(s) restored.`
+      }
+    };
+
+    const ACT_LABELS = {
+      1: {
+        fr: "Acte I — Rivage ravagé, Tréfonds Obscurs & Col de montagne",
+        en: "Act I — Ravaged Beach, Underdark & Mountain Pass"
+      },
+      2: {
+        fr: "Acte II — Terres maudites par les ombres & Tours de Hautelune",
+        en: "Act II — Shadow-Cursed Lands & Moonrise Towers"
+      },
+      3: {
+        fr: "Acte III — Porte de Baldur (Aigreterre, Ville basse & Finale)",
+        en: "Act III — Baldur's Gate (Rivington, Lower City & Endgame)"
+      }
+    };
+
+    const TYPE_META = {
+      main: {
+        fr: "Principale",
+        en: "Main",
+        badgeClass: "badge-main",
+        cardClass: "type-main"
+      },
+      side: {
+        fr: "Secondaire",
+        en: "Side",
+        badgeClass: "badge-side",
+        cardClass: "type-side"
+      },
+      companion: {
+        fr: "Compagnon / Origine",
+        en: "Companion / Origin",
+        badgeClass: "badge-companion",
+        cardClass: "type-companion"
+      }
+    };
+
+    const RUN_META = {
+      hero: {
+        fr: "Héroïque",
+        en: "Heroic",
+        badgeClass: "badge-hero"
+      },
+      durge: {
+        fr: "Sombre Pulsation",
+        en: "The Dark Urge",
+        badgeClass: "badge-durge"
+      },
+      evil: {
+        fr: "Impitoyable / L'Absolue",
+        en: "Ruthless / The Absolute",
+        badgeClass: "badge-evil"
+      }
+    };
+
+    // =========================================================================
+    // BASE DE DONNÉES BILINGUE DES QUÊTES (BG3 OFFICIEL FR / EN)
+    // =========================================================================
+    const QUESTS_DATA = [
+      // =========================================================================
+      // ACTE I — NAUTILOÏDE & RIVAGE RAVAGÉ
+      // =========================================================================
+      {
+        id: "a1_escape_nautiloid",
+        act: 1,
+        zone: { fr: "Nautiloïde & Rivage ravagé", en: "Nautiloid & Ravaged Beach" },
+        title: { fr: "S'échapper du Nautiloïde", en: "Escape the Nautiloid" },
+        type: "main",
+        runs: [],
+        ponr: true,
+        ponrNote: {
+          fr: "Se termine définitivement dès que vous reliez les nerfs du transpondeur sur le pont.",
+          en: "Ends permanently once you connect the transponder nerves on the helm."
+        },
+        desc: {
+          fr: "Traverser le vaisseau flagelleur mental en perdition, libérer ou non Ombrecœur et atteindre le transpondeur.",
+          en: "Fight through the crashing mind flayer ship, free Shadowheart or leave her, and reach the transponder."
+        }
+      },
+      {
+        id: "a1_find_cure",
+        act: 1,
+        zone: { fr: "Nautiloïde & Rivage ravagé", en: "Nautiloid & Ravaged Beach" },
+        title: { fr: "Trouver un remède", en: "Find a Cure" },
+        type: "main",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Fil rouge de l'Acte I : consulter divers guérisseurs (Nettie, Tatie Ethel, Halsin, Prêtresse Gut, Omeluum, la crèche githyanki) pour retirer le têtard.",
+          en: "Core Act I thread: consult healers (Nettie, Auntie Ethel, Halsin, Priestess Gut, Omeluum, the githyanki crèche) to remove the tadpole."
+        }
+      },
+      {
+        id: "a1_explore_ruins",
+        act: 1,
+        zone: { fr: "Nautiloïde & Rivage ravagé", en: "Nautiloid & Ravaged Beach" },
+        title: { fr: "Explorer les ruines", en: "Explore the Ruins" },
+        type: "side",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Pénétrer dans la Chapelle humide près du rivage, affronter les pillards et ouvrir le sarcophage de Flétriss.",
+          en: "Enter the Dank Crypt near the beach, clear out the bandits, and open Withers's sarcophagus."
+        }
+      },
+      {
+        id: "a1_free_laezel",
+        act: 1,
+        zone: { fr: "Nautiloïde & Rivage ravagé", en: "Nautiloid & Ravaged Beach" },
+        title: { fr: "Libérer Lae'zel", en: "Free Lae'zel" },
+        type: "companion",
+        runs: [],
+        ponr: true,
+        ponrNote: {
+          fr: "À faire avant d'entrer au Col de montagne ou au camp gobelin sans l'avoir recrutée, sinon elle part seule.",
+          en: "Complete before entering the Mountain Pass or goblin camp without recruiting her, or she leaves on her own."
+        },
+        desc: {
+          fr: "Délivrer Lae'zel de la cage suspendue tenue par deux tieffelins au nord du site du crash.",
+          en: "Free Lae'zel from the hanging cage guarded by two tieflings north of the crash site."
+        }
+      },
+      {
+        id: "a1_companion_shadowheart",
+        act: 1,
+        zone: { fr: "Nautiloïde & Rivage ravagé", en: "Nautiloid & Ravaged Beach" },
+        title: { fr: "Fille des ténèbres (Ombrecœur)", en: "Daughter of Darkness (Shadowheart)" },
+        type: "companion",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Quête personnelle d'Ombrecœur : découvrir le secret de l'artefact mystérieux et sa dévotion envers Shar.",
+          en: "Shadowheart's personal quest: uncover the mystery of the astral prism and her devotion to Shar."
+        }
+      },
+      {
+        id: "a1_companion_astarion",
+        act: 1,
+        zone: { fr: "Nautiloïde & Rivage ravagé", en: "Nautiloid & Ravaged Beach" },
+        title: { fr: "L'Elfe pâle (Astarion)", en: "The Pale Elf (Astarion)" },
+        type: "companion",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Quête personnelle d'Astarion : percer à jour sa condition de rejeton vampirique et la menace de Cazador Szarr.",
+          en: "Astarion's personal quest: uncover his vampiric nature and the threat posed by Cazador Szarr."
+        }
+      },
+      {
+        id: "a1_companion_gale",
+        act: 1,
+        zone: { fr: "Nautiloïde & Rivage ravagé", en: "Nautiloid & Ravaged Beach" },
+        title: { fr: "Le Magicien d'Eauprofonde (Gale)", en: "The Wizard of Waterdeep (Gale)" },
+        type: "companion",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Quête personnelle de Gale : stabiliser l'orbe nétheresse instable logée dans sa poitrine avec des artefacts magiques.",
+          en: "Gale's personal quest: stabilize the unstable netherese orb inside his chest by feeding it magic items."
+        }
+      },
+      {
+        id: "a1_companion_laezel",
+        act: 1,
+        zone: { fr: "Nautiloïde & Rivage ravagé", en: "Nautiloid & Ravaged Beach" },
+        title: { fr: "La Guerrière githyanki (Lae'zel)", en: "The Githyanki Warrior (Lae'zel)" },
+        type: "companion",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Quête personnelle de Lae'zel : localiser Zorru puis rejoindre la crèche githyanki d'Y'llek pour la purification.",
+          en: "Lae'zel's personal quest: find Zorru and reach Crèche Y'llek to seek a creche purification."
+        }
+      },
+      {
+        id: "a1_companion_wyll",
+        act: 1,
+        zone: { fr: "Nautiloïde & Rivage ravagé", en: "Nautiloid & Ravaged Beach" },
+        title: { fr: "L'Épée des Confins (Wyll)", en: "The Blade of Frontiers (Wyll)" },
+        type: "companion",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Quête personnelle de Wyll : traquer Karlach sur ordre de Mizora, puis assumer les conséquences de son pacte.",
+          en: "Wyll's personal quest: hunt Karlach under Mizora's orders, then face the consequences of his pact."
+        }
+      },
+      {
+        id: "a1_companion_karlach",
+        act: 1,
+        zone: { fr: "Nautiloïde & Rivage ravagé", en: "Nautiloid & Ravaged Beach" },
+        title: { fr: "Notre amie ardente (Karlach)", en: "Our Fiery Friend (Karlach)" },
+        type: "companion",
+        runs: ["hero"],
+        ponr: true,
+        ponrNote: {
+          fr: "Dammon quitte le Bosquet après la résolution du conflit des réfugiés : faites réparer son moteur avant.",
+          en: "Dammon leaves the Grove once the refugee crisis resolves: upgrade her infernal engine beforehand."
+        },
+        desc: {
+          fr: "Recruter Karlach près de la Rivière, éliminer les faux paladins de Tyr et faire examiner son moteur infernal par Dammon.",
+          en: "Recruit Karlach by the river, defeat the fake paladins of Tyr, and have Dammon inspect her infernal engine."
+        }
+      },
+      {
+        id: "a1_durge_urge",
+        act: 1,
+        zone: { fr: "Nautiloïde & Rivage ravagé", en: "Nautiloid & Ravaged Beach" },
+        title: { fr: "La Pulsation (Sombre Pulsation)", en: "The Urge (The Dark Urge)" },
+        type: "companion",
+        runs: ["durge"],
+        ponr: false,
+        desc: {
+          fr: "Quête d'origine Sombre Pulsation : lutter contre vos pulsions meurtrières ou y céder lors de la visite d'Alfira/Quil et de Sceleritas Fel.",
+          en: "Dark Urge origin quest: resist or give in to your murderous urges with Alfira/Quil and Sceleritas Fel."
+        }
+      },
+
+      // =========================================================================
+      // ACTE I — BOSQUET D'ÉMERAUDE & ENVIRONS
+      // =========================================================================
+      {
+        id: "a1_save_refugees",
+        act: 1,
+        zone: { fr: "Bosquet d'émeraude", en: "Emerald Grove" },
+        title: { fr: "Sauver les réfugiés", en: "Save the Refugees" },
+        type: "main",
+        runs: ["hero"],
+        ponr: true,
+        ponrNote: {
+          fr: "Échoue automatiquement si vous entrez au Col de montagne ou à l'Acte II avant d'avoir vaincu les chefs gobelins.",
+          en: "Automatically fails if you enter the Mountain Pass or Act II before defeating the goblin leaders."
+        },
+        desc: {
+          fr: "Protéger les tieffelins de Zevlor en neutralisant les trois chefs du camp gobelin (Gut, Dror Ragzlin et Minthara).",
+          en: "Protect Zevlor's tieflings by defeating the three goblin leaders (Gut, Dror Ragzlin, and Minthara)."
+        }
+      },
+      {
+        id: "a1_raid_grove",
+        act: 1,
+        zone: { fr: "Bosquet d'émeraude", en: "Emerald Grove" },
+        title: { fr: "Attaquer le Bosquet d'émeraude", en: "Raid the Emerald Grove" },
+        type: "main",
+        runs: ["evil", "durge"],
+        ponr: true,
+        ponrNote: {
+          fr: "Exclusif avec « Sauver les réfugiés ». Fait fuir Wyll, Karlach et parfois Gale.",
+          en: "Mutually exclusive with 'Save the Refugees'. Causes Wyll, Karlach, and potentially Gale to leave."
+        },
+        desc: {
+          fr: "Révéler l'emplacement du Bosquet à Minthara et mener l'assaut aux côtés des forces de L'Absolue.",
+          en: "Give the Grove's location to Minthara and lead the assault alongside forces of the Absolute."
+        }
+      },
+      {
+        id: "a1_save_halsin",
+        act: 1,
+        zone: { fr: "Bosquet d'émeraude", en: "Emerald Grove" },
+        title: { fr: "Sauver le druide Halsin", en: "Save the Druid Halsin" },
+        type: "main",
+        runs: ["hero"],
+        ponr: true,
+        ponrNote: {
+          fr: "Échoue si vous passez au Col de montagne ou à l'Acte II avant sa libération.",
+          en: "Fails if you move to the Mountain Pass or Act II before freeing him."
+        },
+        desc: {
+          fr: "Retrouver l'archidruide Halsin retenu prisonnier dans les enclos à wargs du temple souillé.",
+          en: "Locate Archdruid Halsin held captive in the warg pens inside the Shattered Sanctum."
+        }
+      },
+      {
+        id: "a1_investigate_kagha",
+        act: 1,
+        zone: { fr: "Bosquet d'émeraude", en: "Emerald Grove" },
+        title: { fr: "Enquêter sur Kagha", en: "Investigate Kagha" },
+        type: "side",
+        runs: ["hero"],
+        ponr: true,
+        ponrNote: {
+          fr: "Doit être résolue avant de sauver Halsin ou d'attaquer le Bosquet.",
+          en: "Must be resolved before rescuing Halsin or raiding the Grove."
+        },
+        desc: {
+          fr: "Découvrir le coffre caché de Kagha, trouver la lettre dans les marais et la confronter sur son alliance avec les druides de l'ombre.",
+          en: "Find Kagha's hidden chest, uncover the letter in the swamp, and confront her ties to the Shadow Druids."
+        }
+      },
+      {
+        id: "a1_steal_idol",
+        act: 1,
+        zone: { fr: "Bosquet d'émeraude", en: "Emerald Grove" },
+        title: { fr: "Voler l'idole sacrée", en: "Steal the Sacred Idol" },
+        type: "side",
+        runs: ["evil"],
+        ponr: true,
+        ponrNote: {
+          fr: "Mol quitte le Bosquet une fois les gobelins vaincus ; voler l'idole avant l'arrêt du rituel déclenche un massacre.",
+          en: "Mol leaves the Grove once goblin leaders fall; stealing it before stopping the ritual sparks a druids vs. tieflings fight."
+        },
+        desc: {
+          fr: "Dérober l'idole de Silvanus pour le compte de Mol et des jeunes voleurs tieffelins.",
+          en: "Steal the Idol of Silvanus for Mol and the young tiefling pickpockets."
+        }
+      },
+      {
+        id: "a1_save_arabella",
+        act: 1,
+        zone: { fr: "Bosquet d'émeraude", en: "Emerald Grove" },
+        title: { fr: "Sauver Arabella", en: "Save Arabella" },
+        type: "side",
+        runs: ["hero"],
+        ponr: true,
+        ponrNote: {
+          fr: "Se résout dès votre première entrée dans la chambre intérieure des druides.",
+          en: "Resolves on your initial visit to the inner druid chamber."
+        },
+        desc: {
+          fr: "Convaincre Kagha d'épargner la jeune tieffeline Arabella accusée d'avoir volé l'idole.",
+          en: "Convince Kagha to spare young tiefling Arabella accused of stealing the idol."
+        }
+      },
+      {
+        id: "a1_investigate_beach",
+        act: 1,
+        zone: { fr: "Bosquet d'émeraude", en: "Emerald Grove" },
+        title: { fr: "Enquêter sur la plage", en: "Investigate the Beach" },
+        type: "side",
+        runs: ["hero"],
+        ponr: true,
+        ponrNote: {
+          fr: "Mirkon meurt si vous faites plusieurs longs repos après avoir approché la crique.",
+          en: "Mirkon dies if you take multiple long rests after approaching the cove."
+        },
+        desc: {
+          fr: "Sauver le jeune Mirkon des harpies au bord de l'eau près du Bosquet.",
+          en: "Rescue young Mirkon from the harpies along the shoreline near the Grove."
+        }
+      },
+      {
+        id: "a1_find_belongings",
+        act: 1,
+        zone: { fr: "Bosquet d'émeraude", en: "Emerald Grove" },
+        title: { fr: "Retrouver vos affaires", en: "Find Your Belongings" },
+        type: "side",
+        runs: [],
+        ponr: true,
+        ponrNote: {
+          fr: "À faire avant le départ des tieffelins du Bosquet.",
+          en: "Complete before the tieflings depart the Grove."
+        },
+        desc: {
+          fr: "Déjouer le larcin de Silfy et Mattis puis entrer dans le repaire secret de Mol.",
+          en: "Catch Silfy and Mattis pickpocketing you and enter Mol's hidden hideout."
+        }
+      },
+      {
+        id: "a1_save_sazza",
+        act: 1,
+        zone: { fr: "Bosquet d'émeraude", en: "Emerald Grove" },
+        title: { fr: "Sauver la gobeline Sazza", en: "Save the Goblin Sazza" },
+        type: "side",
+        runs: ["evil"],
+        ponr: true,
+        ponrNote: {
+          fr: "Échoue si les tieffelins l'exécutent ou si le camp gobelin devient hostile avant son escorte.",
+          en: "Fails if tieflings kill her or the goblin camp turns hostile before escorting her."
+        },
+        desc: {
+          fr: "Libérer Sazza de sa cage au Bosquet et l'escorter saine et sauve jusqu'à Minthara.",
+          en: "Free Sazza from her cage in the Grove and escort her safely to Minthara."
+        }
+      },
+
+      // =========================================================================
+      // ACTE I — VILLAGE RAVAGÉ, MARAIS & ROUTE LEVANTE
+      // =========================================================================
+      {
+        id: "a1_search_cellar",
+        act: 1,
+        zone: { fr: "Village ravagé & Marais putrides", en: "Blighted Village & Putrid Bog" },
+        title: { fr: "Fouiller la cave", en: "Search the Cellar" },
+        type: "side",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Explorer le laboratoire secret de l'apothicaire sous le Village ravagé et découvrir la Nécromancie de Thay.",
+          en: "Explore the apothecary's secret cellar beneath the Blighted Village and discover the Necromancy of Thay."
+        }
+      },
+      {
+        id: "a1_unlock_tome",
+        act: 1,
+        zone: { fr: "Village ravagé & Marais putrides", en: "Blighted Village & Putrid Bog" },
+        title: { fr: "Déverrouiller l'ancien grimoire", en: "Unlock the Ancient Tome" },
+        type: "side",
+        runs: ["evil", "durge"],
+        ponr: false,
+        desc: {
+          fr: "Trouver l'améthyste sombre dans les profondeurs murmurantes pour ouvrir la Nécromancie de Thay.",
+          en: "Find the Dark Amethyst in the Whispering Depths to unlock the Necromancy of Thay."
+        }
+      },
+      {
+        id: "a1_finish_masterwork",
+        act: 1,
+        zone: { fr: "Village ravagé & Marais putrides", en: "Blighted Village & Putrid Bog" },
+        title: { fr: "Terminer l'arme de maître", en: "Finish the Masterwork Weapon" },
+        type: "side",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Récupérer les plans dans la forge du Village ravagé et combiner une écorce de sussur des Tréfonds Obscurs avec une arme ordinaire.",
+          en: "Retrieve the blueprint in the Blighted Village smithy and combine Underdark Sussur bark with a standard weapon."
+        }
+      },
+      {
+        id: "a1_rescue_gnome",
+        act: 1,
+        zone: { fr: "Village ravagé & Marais putrides", en: "Blighted Village & Putrid Bog" },
+        title: { fr: "Secourir le gnome", en: "Rescue the Gnome" },
+        type: "side",
+        runs: ["hero"],
+        ponr: true,
+        ponrNote: {
+          fr: "Si vous déclenchez le levier de relâchement des freins au lieu de l'arrêt, Barcus Wroot est projeté et tué.",
+          en: "Pulling 'Release Brake' instead of 'Brake' launches Barcus Wroot to his death."
+        },
+        desc: {
+          fr: "Libérer Barcus Wroot attaché aux pales du moulin à vent du Village ravagé.",
+          en: "Free Barcus Wroot tied to the windmill sails in the Blighted Village."
+        }
+      },
+      {
+        id: "a1_save_mayrina",
+        act: 1,
+        zone: { fr: "Village ravagé & Marais putrides", en: "Blighted Village & Putrid Bog" },
+        title: { fr: "Sauver Mayrina", en: "Save Mayrina" },
+        type: "side",
+        runs: ["hero"],
+        ponr: false,
+        desc: {
+          fr: "Affronter Tatie Ethel dans son salon de thé des marais putrides pour libérer Mayrina et choisir le sort de Connor.",
+          en: "Confront Auntie Ethel in her teahouse in the Sunlit Wetlands/Putrid Bog to free Mayrina and decide Connor's fate."
+        }
+      },
+      {
+        id: "a1_hunt_devil",
+        act: 1,
+        zone: { fr: "Route levante & Repos de Waukeen", en: "Risen Road & Waukeen's Rest" },
+        title: { fr: "Chasser le diable", en: "Hunt the Devil" },
+        type: "side",
+        runs: ["evil"],
+        ponr: true,
+        ponrNote: {
+          fr: "Incompatible avec le recrutement de Karlach.",
+          en: "Incompatible with recruiting Karlach."
+        },
+        desc: {
+          fr: "Aider Anders et les paladins de Tyr à traquer et abattre Karlach.",
+          en: "Help Anders and the false paladins of Tyr hunt down and kill Karlach."
+        }
+      },
+      {
+        id: "a1_rescue_grand_duke",
+        act: 1,
+        zone: { fr: "Route levante & Repos de Waukeen", en: "Risen Road & Waukeen's Rest" },
+        title: { fr: "Secourir le grand-duc", en: "Rescue the Grand Duke" },
+        type: "main",
+        runs: ["hero"],
+        ponr: true,
+        ponrNote: {
+          fr: "Dès que vous approchez du Repos de Waukeen en flammes, ne faites pas de long repos avant d'avoir sauvé la conseillère Florrick et Benryn.",
+          en: "Once you approach burning Waukeen's Rest, do not long rest before rescuing Counsellor Florrick and Benryn."
+        },
+        desc: {
+          fr: "Intervenir dans l'incendie du Repos de Waukeen, sauver la conseillère Florrick et apprendre l'enlèvement du duc Ravengard.",
+          en: "Respond to the fire at Waukeen's Rest, rescue Counsellor Florrick, and learn of Duke Ravengard's abduction."
+        }
+      },
+      {
+        id: "a1_rescue_trapped_man",
+        act: 1,
+        zone: { fr: "Route levante & Repos de Waukeen", en: "Risen Road & Waukeen's Rest" },
+        title: { fr: "Secourir l'homme piégé", en: "Rescue the Trapped Man" },
+        type: "side",
+        runs: ["hero"],
+        ponr: true,
+        ponrNote: {
+          fr: "Benryn périt dans les flammes si vous quittez la zone ou faites un long repos.",
+          en: "Benryn dies in the fire if you leave the area or take a long rest."
+        },
+        desc: {
+          fr: "Dégager Benryn des décombres du Repos de Waukeen et retrouver la dot de sa défunte épouse Miri.",
+          en: "Free Benryn from the rubble at Waukeen's Rest and find his late wife Miri's dowry."
+        }
+      },
+      {
+        id: "a1_missing_shipment",
+        act: 1,
+        zone: { fr: "Route levante & Repos de Waukeen", en: "Risen Road & Waukeen's Rest" },
+        title: { fr: "Retrouver la cargaison disparue", en: "Find the Missing Shipment" },
+        type: "side",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Secourir Rugan et Olly des gnolls sur la Route levante et décider de livrer ou non le coffre scellé aux Zhentarim.",
+          en: "Save Rugan and Olly from gnolls on the Risen Road and decide whether to deliver the Zhentarim chest."
+        }
+      },
+      {
+        id: "a1_free_artist",
+        act: 1,
+        zone: { fr: "Route levante & Repos de Waukeen", en: "Risen Road & Waukeen's Rest" },
+        title: { fr: "Libérer l'artiste", en: "Free the Artist" },
+        type: "side",
+        runs: ["hero"],
+        ponr: true,
+        ponrNote: {
+          fr: "À faire avant d'attaquer ou d'éliminer le repaire des Zhentarim.",
+          en: "Complete before attacking or wiping out the Zhentarim hideout."
+        },
+        desc: {
+          fr: "Racheter ou libérer le peintre Oskar Fevras retenu par Brem dans le repaire des Zhentarim sous le Repos de Waukeen.",
+          en: "Buy or free painter Oskar Fevras held by Brem in the Zhentarim hideout beneath Waukeen's Rest."
+        }
+      },
+      {
+        id: "a1_goblin_priestess",
+        act: 1,
+        zone: { fr: "Camp gobelin", en: "Goblin Camp" },
+        title: { fr: "Demander l'aide de la prêtresse gobeline", en: "Get Help from Healers / Priestess Gut" },
+        type: "main",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Consulter la prêtresse Gut dans le temple souillé au sujet de votre parasite.",
+          en: "Consult Priestess Gut in the Shattered Sanctum regarding your illithid parasite."
+        }
+      },
+      {
+        id: "a1_rescue_volo",
+        act: 1,
+        zone: { fr: "Camp gobelin", en: "Goblin Camp" },
+        title: { fr: "Secourir Volo", en: "Rescue Volo" },
+        type: "side",
+        runs: ["hero"],
+        ponr: true,
+        ponrNote: {
+          fr: "À faire avant de rendre tout le camp gobelin hostile ou de passer à l'Acte II.",
+          en: "Complete before turning the whole goblin camp hostile or moving to Act II."
+        },
+        desc: {
+          fr: "Délivrer Volo de sa cage dans le camp gobelin pour qu'il rejoigne votre campement.",
+          en: "Free Volo from his cage in the goblin camp so he can join your camp."
+        }
+      },
+      {
+        id: "a1_find_nightsong_a1",
+        act: 1,
+        zone: { fr: "Camp gobelin", en: "Goblin Camp" },
+        title: { fr: "Trouver Chantenuit (Piste initiale)", en: "Find the Nightsong (Early Lead)" },
+        type: "main",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Découvrir le contrat d'Aradin et les indices menant vers les Tréfonds Obscurs et le temple de Shar.",
+          en: "Uncover Aradin's contract and leads pointing toward the Underdark and Shar's temple."
+        }
+      },
+
+      // =========================================================================
+      // ACTE I — TRÉFONDS OBSCURS & MALFORGE
+      // =========================================================================
+      {
+        id: "a1_help_omeluun",
+        act: 1,
+        zone: { fr: "Tréfonds Obscurs", en: "Underdark" },
+        title: { fr: "Aider Omeluum à étudier le parasite", en: "Help Omeluum Investigate the Parasite" },
+        type: "side",
+        runs: ["hero"],
+        ponr: false,
+        desc: {
+          fr: "Rassembler des champignons langoureux et des spores de timmask dans la Tour ésotérique pour le flagelleur mental pacifique Omeluum.",
+          en: "Gather Tongue of Madness and Timmask spores in the Arcane Tower for peaceful mind flayer Omeluum."
+        }
+      },
+      {
+        id: "a1_defeat_duergar",
+        act: 1,
+        zone: { fr: "Tréfonds Obscurs", en: "Underdark" },
+        title: { fr: "Vaincre les intrus duergars", en: "Defeat the Duergar Intruders" },
+        type: "side",
+        runs: ["hero"],
+        ponr: false,
+        desc: {
+          fr: "Éliminer les esclavagistes duergars près du lac Ébène pour le souverain myconide Spaw.",
+          en: "Eliminate the duergar slavers near the Ebonlake shore for Sovereign Spaw."
+        }
+      },
+      {
+        id: "a1_deliver_nere_head",
+        act: 1,
+        zone: { fr: "Tréfonds Obscurs", en: "Underdark" },
+        title: { fr: "Livrer la tête de Nere", en: "Deliver Nere's Head" },
+        type: "side",
+        runs: ["hero"],
+        ponr: false,
+        desc: {
+          fr: "Décapiter Nere à Malforge et rapporter sa tête au souverain Spaw (ou à Glut).",
+          en: "Behead Nere in Grymforge and bring his head to Sovereign Spaw (or Glut)."
+        }
+      },
+      {
+        id: "a1_avenge_glut",
+        act: 1,
+        zone: { fr: "Tréfonds Obscurs", en: "Underdark" },
+        title: { fr: "Venger le cercle de Glut", en: "Avenge Glut's Circle" },
+        type: "side",
+        runs: ["evil"],
+        ponr: false,
+        desc: {
+          fr: "Aider le souverain déchu Glut à renverser Spaw pour prendre le contrôle de la colonie myconide.",
+          en: "Help outcast Glut overthrow Sovereign Spaw and take over the myconid colony."
+        }
+      },
+      {
+        id: "a1_cure_poisoned_gnome",
+        act: 1,
+        zone: { fr: "Tréfonds Obscurs", en: "Underdark" },
+        title: { fr: "Soigner la gnome empoisonnée", en: "Cure the Poisoned Gnome" },
+        type: "side",
+        runs: ["hero"],
+        ponr: false,
+        desc: {
+          fr: "Administer un antidote à Thulla dans la colonie myconide pour obtenir ses bottes et la piste des gnomes de Malforge.",
+          en: "Give an antidote to Thulla in the myconid colony to get her boots and learn about the Grymforge gnomes."
+        }
+      },
+      {
+        id: "a1_find_mushroom_picker",
+        act: 1,
+        zone: { fr: "Tréfonds Obscurs", en: "Underdark" },
+        title: { fr: "Retrouver le cueilleur de champignons", en: "Find the Mushroom Picker" },
+        type: "side",
+        runs: ["hero"],
+        ponr: false,
+        desc: {
+          fr: "Secourir Baelen Bonecloak piégé au milieu des champignons explosifs bibberbang pour sa femme Derryth.",
+          en: "Rescue Baelen Bonecloak trapped amidst bibberbang mushrooms for his wife Derryth."
+        }
+      },
+      {
+        id: "a1_free_nere",
+        act: 1,
+        zone: { fr: "Malforge", en: "Grymforge" },
+        title: { fr: "Libérer l'Âme véritable Nere", en: "Free True Soul Nere" },
+        type: "main",
+        runs: [],
+        ponr: true,
+        ponrNote: {
+          fr: "Une fois arrivé à Malforge, faire deux longs repos entraîne la mort par asphyxie de Nere et de tous les gnomes piégés.",
+          en: "Once you reach Grymforge, taking two long rests causes Nere and all trapped gnomes to suffocate."
+        },
+        desc: {
+          fr: "Dégager l'éboulement de Malforge avec de la poudre runique, puis choisir d'affronter Nere ou de s'allier à lui.",
+          en: "Clear the cave-in in Grymforge using runepowder, then fight or side with True Soul Nere."
+        }
+      },
+      {
+        id: "a1_save_grymforge_gnomes",
+        act: 1,
+        zone: { fr: "Malforge", en: "Grymforge" },
+        title: { fr: "Sauver les gnomes de Malforge", en: "Save the Grymforge Gnomes" },
+        type: "side",
+        runs: ["hero"],
+        ponr: true,
+        ponrNote: {
+          fr: "Liée au minuteur de l'éboulement de Nere : ne faites pas deux longs repos avant de libérer le passage.",
+          en: "Tied to Nere's cave-in timer: do not take two long rests before clearing the rubble."
+        },
+        desc: {
+          fr: "Libérer Beldron, Laridda et les gnomes des profondeurs réduits en esclavage par les duergars.",
+          en: "Free Beldron, Laridda, and the deep gnomes enslaved by the duergar."
+        }
+      },
+      {
+        id: "a1_find_explosives",
+        act: 1,
+        zone: { fr: "Malforge", en: "Grymforge" },
+        title: { fr: "Trouver des explosifs", en: "Find Explosives" },
+        type: "side",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Localiser Philomeen cachée dans Malforge pour obtenir une fiole de poudre runique.",
+          en: "Locate Philomeen hiding in Grymforge to obtain a vial of runepowder."
+        }
+      },
+      {
+        id: "a1_adamantine_forge",
+        act: 1,
+        zone: { fr: "Malforge", en: "Grymforge" },
+        title: { fr: "La forge d'adamantium", en: "The Adamantine Forge" },
+        type: "side",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Découvrir l'ancienne forge cachée de Malforge, vaincre le gardien Grym et forger des pièces d'équipement en adamantium.",
+          en: "Uncover the ancient forge beneath Grymforge, defeat guardian Grym, and craft adamantine gear."
+        }
+      },
+      {
+        id: "a1_cursed_monk",
+        act: 1,
+        zone: { fr: "Malforge", en: "Grymforge" },
+        title: { fr: "Aider le moine maudit", en: "Help the Cursed Monk" },
+        type: "side",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Récupérer l'amulette sensible dans le coffre de lave de Malforge et accepter de la rapporter jusqu'à la Porte de Baldur (Acte III).",
+          en: "Retrieve the Sentient Amulet from the lava chest in Grymforge and carry it to Baldur's Gate (Act III)."
+        }
+      },
+
+      // =========================================================================
+      // ACTE I — COL DE MONTAGNE & MONASTÈRE D'AUBEROSÉE
+      // =========================================================================
+      {
+        id: "a1_discover_creche",
+        act: 1,
+        zone: { fr: "Col de montagne & Monastère d'Auberosée", en: "Mountain Pass & Rosymorn Monastery" },
+        title: { fr: "Découvrir la crèche githyanki", en: "Discover the Githyanki Creche" },
+        type: "main",
+        runs: [],
+        ponr: true,
+        ponrNote: {
+          fr: "Entrer au Col de montagne fait avancer automatiquement les quêtes du Bosquet d'émeraude si elles n'étaient pas finies.",
+          en: "Entering the Mountain Pass auto-resolves unfinished Emerald Grove quests."
+        },
+        desc: {
+          fr: "Traverser le Monastère d'Auberosée pour accéder à la crèche Y'llek et utiliser le zaith'isk.",
+          en: "Cross Rosymorn Monastery to reach Crèche Y'llek and use the zaith'isk."
+        }
+      },
+      {
+        id: "a1_steal_gith_egg",
+        act: 1,
+        zone: { fr: "Col de montagne & Monastère d'Auberosée", en: "Mountain Pass & Rosymorn Monastery" },
+        title: { fr: "Voler un œuf githyanki", en: "Steal a Githyanki Egg" },
+        type: "side",
+        runs: ["evil"],
+        ponr: false,
+        desc: {
+          fr: "Récupérer un œuf githyanki dans l'écloserie de la crèche Y'llek pour Dame Esther (Société des Brumes).",
+          en: "Retrieve a githyanki egg from the hatchery in Crèche Y'llek for Lady Esther (Society of Brilliance)."
+        }
+      },
+      {
+        id: "a1_blood_of_lathander",
+        act: 1,
+        zone: { fr: "Col de montagne & Monastère d'Auberosée", en: "Mountain Pass & Rosymorn Monastery" },
+        title: { fr: "Trouver le Sang de Lathandre", en: "Find the Blood of Lathander" },
+        type: "side",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Résoudre l'énigme des armes cérémonielles du Monastère d'Auberosée et désamorcer le piège solaire sous la crèche.",
+          en: "Solve the ceremonial weapon puzzle in Rosymorn Monastery and disarm the solar trap beneath the creche."
+        }
+      },
+
+      // =========================================================================
+      // ACTE II — TERRES MAUDITES PAR LES OMBRES
+      // =========================================================================
+      {
+        id: "a2_infiltrate_moonrise",
+        act: 2,
+        zone: { fr: "Terres maudites par les ombres & Auberge de l'Ultime Lueur", en: "Shadow-Cursed Lands & Last Light Inn" },
+        title: { fr: "Infiltrer les Tours de Hautelune", en: "Infiltrate Moonrise Towers" },
+        type: "main",
+        runs: [],
+        ponr: true,
+        ponrNote: {
+          fr: "Doit être accompli AVANT d'entrer dans le Bassin des Ombres (Gantelet de Shar), sinon les prisonniers meurent.",
+          en: "Must be completed BEFORE entering the Shadowfell (Gauntlet of Shar), or prisoners die."
+        },
+        desc: {
+          fr: "Se faire passer pour une Âme véritable aux Tours de Hautelune afin de découvrir la source de l'invulnérabilité de Ketheric Thorm.",
+          en: "Pose as a True Soul at Moonrise Towers to uncover the source of Ketheric Thorm's invulnerability."
+        }
+      },
+      {
+        id: "a2_seek_protection",
+        act: 2,
+        zone: { fr: "Terres maudites par les ombres & Auberge de l'Ultime Lueur", en: "Shadow-Cursed Lands & Last Light Inn" },
+        title: { fr: "Chercher une protection contre la malédiction des ombres", en: "Seek Protection from the Shadow Curse" },
+        type: "main",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Obtenir la bénédiction de Selûne auprès d'Isobel ou récupérer une lanterne lunaire fonctionnelle.",
+          en: "Receive Selûne's blessing from Isobel or obtain a working moonlantern."
+        }
+      },
+      {
+        id: "a2_resolve_abduction",
+        act: 2,
+        zone: { fr: "Terres maudites par les ombres & Auberge de l'Ultime Lueur", en: "Shadow-Cursed Lands & Last Light Inn" },
+        title: { fr: "Résoudre l'enlèvement", en: "Resolve the Abduction" },
+        type: "main",
+        runs: ["hero"],
+        ponr: true,
+        ponrNote: {
+          fr: "Si Isobel est capturée ou tuée par Marcus, la barrière tombe et tous les PNJ de l'Auberge de l'Ultime Lueur succombent.",
+          en: "If Marcus abducts or kills Isobel, the protective barrier falls and Last Light Inn NPCs perish."
+        },
+        desc: {
+          fr: "Défendre la prêtresse Isobel à l'Auberge de l'Ultime Lueur contre l'assaut ailé de Marcus.",
+          en: "Defend cleric Isobel at Last Light Inn against Marcus's winged ambush."
+        }
+      },
+      {
+        id: "a2_lift_shadow_curse",
+        act: 2,
+        zone: { fr: "Terres maudites par les ombres & Auberge de l'Ultime Lueur", en: "Shadow-Cursed Lands & Last Light Inn" },
+        title: { fr: "Lever la malédiction des ombres", en: "Lift the Shadow Curse" },
+        type: "side",
+        runs: ["hero"],
+        ponr: true,
+        ponrNote: {
+          fr: "À accomplir avant de quitter l'Acte II pour la Porte de Baldur (nécessite Halsin vivant et Thaniel réuni).",
+          en: "Must be finished before leaving Act II for Baldur's Gate (requires Halsin alive and Thaniel reunited)."
+        },
+        desc: {
+          fr: "Aider Halsin à réunir Thaniel et Oliver afin de purifier définitivement les terres maudites.",
+          en: "Help Halsin reunite Thaniel and Oliver to lift the Shadow Curse permanently."
+        }
+      },
+      {
+        id: "a2_wake_art_cullagh",
+        act: 2,
+        zone: { fr: "Terres maudites par les ombres & Auberge de l'Ultime Lueur", en: "Shadow-Cursed Lands & Last Light Inn" },
+        title: { fr: "Réveiller Art Cullagh", en: "Wake Up Art Cullagh" },
+        type: "side",
+        runs: ["hero"],
+        ponr: true,
+        ponrNote: {
+          fr: "Prérequis indispensable pour « Lever la malédiction des ombres ».",
+          en: "Required prerequisite for 'Lift the Shadow Curse'."
+        },
+        desc: {
+          fr: "Récupérer le luth cabossé sur Malus Thorm dans la Maison de la Guérison pour tirer Art Cullagh de son coma.",
+          en: "Retrieve the battered lute from Malus Thorm in the House of Healing to wake Art Cullagh."
+        }
+      },
+      {
+        id: "a2_find_rolan",
+        act: 2,
+        zone: { fr: "Terres maudites par les ombres & Auberge de l'Ultime Lueur", en: "Shadow-Cursed Lands & Last Light Inn" },
+        title: { fr: "Retrouver Rolan dans les ombres", en: "Find Rolan in the Shadows" },
+        type: "side",
+        runs: ["hero"],
+        ponr: true,
+        ponrNote: {
+          fr: "Dès que vous trouvez la projection magique de Rolan à l'Auberge, secourez-le rapidement près du pont sud avant qu'il ne meure.",
+          en: "Once you spot Rolan's projection at Last Light, rescue him near the southern bridge before he falls."
+        },
+        desc: {
+          fr: "Partir à la recherche de Rolan parti seul sauver ses frères et sœurs aux Tours de Hautelune.",
+          en: "Search for Rolan who set out alone toward Moonrise Towers to rescue his siblings."
+        }
+      },
+      {
+        id: "a2_punish_wicked",
+        act: 2,
+        zone: { fr: "Terres maudites par les ombres & Auberge de l'Ultime Lueur", en: "Shadow-Cursed Lands & Last Light Inn" },
+        title: { fr: "Punir les impies", en: "Punish the Wicked" },
+        type: "side",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Retrouver le registre de Madeline à l'auberge La Lune déclinante pour l'étrange shadar-kai Celui qui fut.",
+          en: "Recover Madeline's ledger at the Waning Moon tavern for the shadar-kai He Who Was."
+        }
+      },
+      {
+        id: "a2_kill_raphael_enemy",
+        act: 2,
+        zone: { fr: "Terres maudites par les ombres & Auberge de l'Ultime Lueur", en: "Shadow-Cursed Lands & Last Light Inn" },
+        title: { fr: "Tuer l'ennemi de Raphaël", en: "Kill Raphael's Enemy" },
+        type: "companion",
+        runs: [],
+        ponr: true,
+        ponrNote: {
+          fr: "À faire avant la fin du Gantelet de Shar pour qu'Astarion obtienne la traduction de ses cicatrices.",
+          en: "Complete before finishing the Gauntlet of Shar so Astarion can get his scars translated."
+        },
+        desc: {
+          fr: "Éliminer ou libérer l'orthon Yurgir dans le Gantelet de Shar pour honorer le marché passé avec Raphaël.",
+          en: "Defeat or free the orthon Yurgir in the Gauntlet of Shar to fulfill Raphael's bargain."
+        }
+      },
+      {
+        id: "a2_karlach_heart_2",
+        act: 2,
+        zone: { fr: "Terres maudites par les ombres & Auberge de l'Ultime Lueur", en: "Shadow-Cursed Lands & Last Light Inn" },
+        title: { fr: "Notre amie ardente — Deuxième amélioration (Karlach)", en: "Our Fiery Friend — Second Upgrade (Karlach)" },
+        type: "companion",
+        runs: ["hero"],
+        ponr: true,
+        ponrNote: {
+          fr: "Dammon doit être en vie à l'Auberge de l'Ultime Lueur (nécessite du fer infernal).",
+          en: "Dammon must be alive at Last Light Inn (requires Infernal Iron)."
+        },
+        desc: {
+          fr: "Faire installer une seconde amélioration au moteur infernal de Karlach par Dammon pour qu'elle puisse toucher les autres.",
+          en: "Have Dammon apply a second upgrade to Karlach's infernal engine so she can touch others safely."
+        }
+      },
+      {
+        id: "a2_durge_kill_isobel",
+        act: 2,
+        zone: { fr: "Terres maudites par les ombres & Auberge de l'Ultime Lueur", en: "Shadow-Cursed Lands & Last Light Inn" },
+        title: { fr: "La Pulsation — Le tribut de Sceleritas (Sombre Pulsation)", en: "The Urge — Sceleritas's Demand (The Dark Urge)" },
+        type: "companion",
+        runs: ["durge"],
+        ponr: true,
+        ponrNote: {
+          fr: "Si vous refusez de tuer Isobel, vous devrez réussir un jet de sauvegarde la nuit suivante pour ne pas tuer votre partenaire.",
+          en: "Refusing to kill Isobel forces a saving throw the next night to avoid killing your romantic partner."
+        },
+        desc: {
+          fr: "Obéir à Sceleritas Fel en assassinant Isobel ou résister à vos pulsions jusqu'à la défaite de Ketheric Thorm.",
+          en: "Obey Sceleritas Fel by killing Isobel or resist your urge until Ketheric Thorm falls."
+        }
+      },
+
+      // =========================================================================
+      // ACTE II — TOURS DE HAUTELUNE, REITHWIN & GANTELET DE SHAR
+      // =========================================================================
+      {
+        id: "a2_rescue_tieflings",
+        act: 2,
+        zone: { fr: "Tours de Hautelune & Reithwin", en: "Moonrise Towers & Reithwin" },
+        title: { fr: "Secourir les tieffelins", en: "Rescue the Tieflings" },
+        type: "side",
+        runs: ["hero"],
+        ponr: true,
+        ponrNote: {
+          fr: "POINT DE NON-RETOUR : Si vous entrez dans le Bassin des Ombres avant de les libérer, tous les prisonniers meurent.",
+          en: "POINT OF NO RETURN: Entering the Shadowfell before freeing them kills all prisoners."
+        },
+        desc: {
+          fr: "Organiser l'évasion de Lia, Cal, Danis et Lakrissa depuis les cachots des Tours de Hautelune.",
+          en: "Break Lia, Cal, Danis, and Lakrissa out of the Moonrise Towers prison."
+        }
+      },
+      {
+        id: "a2_rescue_wulbren",
+        act: 2,
+        zone: { fr: "Tours de Hautelune & Reithwin", en: "Moonrise Towers & Reithwin" },
+        title: { fr: "Secourir Wulbren", en: "Rescue Wulbren" },
+        type: "side",
+        runs: ["hero"],
+        ponr: true,
+        ponrNote: {
+          fr: "POINT DE NON-RETOUR : À faire impérativement avant d'entrer dans le Bassin des Ombres.",
+          en: "POINT OF NO RETURN: Must be done before entering the Shadowfell."
+        },
+        desc: {
+          fr: "Fournir un outil contondant à Wulbren Bongle dans les cachots de Hautelune pour qu'il perce le mur vers les barques.",
+          en: "Provide a bludgeoning weapon to Wulbren Bongle in Moonrise prison so he can breach the wall to the boats."
+        }
+      },
+      {
+        id: "a2_find_zevlor",
+        act: 2,
+        zone: { fr: "Tours de Hautelune & Reithwin", en: "Moonrise Towers & Reithwin" },
+        title: { fr: "Retrouver Zevlor", en: "Find Zevlor" },
+        type: "side",
+        runs: ["hero"],
+        ponr: true,
+        ponrNote: {
+          fr: "Zevlor se trouve dans la colonie des flagelleurs mentaux sous Hautelune : libérez-le avant d'emprunter l'ascenseur vers Ketheric.",
+          en: "Zevlor is in the Mind Flayer Colony beneath Moonrise: free him before taking the elevator to Ketheric."
+        },
+        desc: {
+          fr: "Retrouver le commandant tieffelin Zevlor enfermé dans une nacelle d'asservissement sous les Tours de Hautelune.",
+          en: "Find tiefling leader Zevlor trapped in a mind-flayer pod beneath Moonrise Towers."
+        }
+      },
+      {
+        id: "a2_find_mol",
+        act: 2,
+        zone: { fr: "Tours de Hautelune & Reithwin", en: "Moonrise Towers & Reithwin" },
+        title: { fr: "Retrouver Mol", en: "Find Mol" },
+        type: "side",
+        runs: ["hero"],
+        ponr: false,
+        desc: {
+          fr: "Enquêter sur la disparition de Mol après l'attaque de l'Auberge de l'Ultime Lueur (se poursuit jusqu'à la Porte de Baldur).",
+          en: "Investigate Mol's disappearance after the Last Light Inn attack (continues into Baldur's Gate)."
+        }
+      },
+      {
+        id: "a2_investigate_selunite",
+        act: 2,
+        zone: { fr: "Tours de Hautelune & Reithwin", en: "Moonrise Towers & Reithwin" },
+        title: { fr: "Enquêter sur la résistance sélunite", en: "Investigate the Selûnite Resistance" },
+        type: "side",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Découvrir le repaire secret des partisans de Selûne sous la poterie de Reithwin.",
+          en: "Uncover the hidden Selûnite resistance hideout beneath Reithwin's mason's guildhall."
+        }
+      },
+      {
+        id: "a2_find_nightsong",
+        act: 2,
+        zone: { fr: "Gantelet de Shar & Chantenuit", en: "Gauntlet of Shar & Nightsong" },
+        title: { fr: "Trouver Chantenuit", en: "Find the Nightsong" },
+        type: "main",
+        runs: [],
+        ponr: true,
+        ponrNote: {
+          fr: "Entrer dans le Bassin des Ombres verrouille définitivement l'Acte I et lance l'assaut final sur Hautelune.",
+          en: "Entering the Shadowfell locks out Act I permanently and triggers the assault on Moonrise Towers."
+        },
+        desc: {
+          fr: "Achever les épreuves du Gantelet de Shar, atteindre la Gisombre et décider du sort de Dame Aylin.",
+          en: "Complete the Gauntlet of Shar trials, enter the Shadowfell, and decide Dame Aylin's fate."
+        }
+      },
+      {
+        id: "a2_chosen_of_shar",
+        act: 2,
+        zone: { fr: "Gantelet de Shar & Chantenuit", en: "Gauntlet of Shar & Nightsong" },
+        title: { fr: "L'Élue de Shar (Ombrecœur)", en: "Daughter of Darkness / Shar's Chosen (Shadowheart)" },
+        type: "companion",
+        runs: ["hero", "evil"],
+        ponr: true,
+        ponrNote: {
+          fr: "Moment charnière : laisser Ombrecœur épargner Chantenuit (voie Sélunite) ou la tuer (Justicière noire).",
+          en: "Turning point: let Shadowheart spare Nightsong (Selûnite path) or slay her (Dark Justiciar path)."
+        },
+        desc: {
+          fr: "Accompagner Ombrecœur au cœur du sanctuaire de Shar face à Chantenuit.",
+          en: "Accompany Shadowheart to Shar's inner sanctum facing the Nightsong."
+        }
+      },
+      {
+        id: "a2_defeat_ketheric",
+        act: 2,
+        zone: { fr: "Gantelet de Shar & Chantenuit", en: "Gauntlet of Shar & Nightsong" },
+        title: { fr: "Vaincre Ketheric Thorm", en: "Defeat Ketheric Thorm" },
+        type: "main",
+        runs: [],
+        ponr: true,
+        ponrNote: {
+          fr: "Clôture l'Acte II.",
+          en: "Concludes Act II."
+        },
+        desc: {
+          fr: "Mener l'assaut sur les Tours de Hautelune, descendre dans la colonie des flagelleurs mentaux et abattre Ketheric Thorm ainsi que l'Apôtre de Myrkul.",
+          en: "Storm Moonrise Towers, descend into the Mind Flayer Colony, and defeat Ketheric Thorm and the Avatar of Myrkul."
+        }
+      },
+
+      // =========================================================================
+      // ACTE III — AIGRETERRE, VOIE DU DRACOSIRE & FORTERESSE DU ROC DU DRACOSIRE
+      // =========================================================================
+      {
+        id: "a3_gather_allies",
+        act: 3,
+        zone: { fr: "Aigreterre & Voie du Dracosire", en: "Rivington & Wyrm's Crossing" },
+        title: { fr: "Rassembler vos alliés", en: "Gather Your Allies" },
+        type: "main",
+        runs: [],
+        ponr: true,
+        ponrNote: {
+          fr: "Tous les alliés doivent être recrutés avant de prendre la barque vers le bassin morphique.",
+          en: "All allies must be recruited before taking the boat to the Morphic Pool."
+        },
+        desc: {
+          fr: "Fédérer les factions, compagnons et survivants de la Porte de Baldur pour la bataille finale contre le Cerveau vénérable.",
+          en: "Rally factions, companions, and allies across Baldur's Gate for the final battle against the Elder Brain."
+        }
+      },
+      {
+        id: "a3_solve_temple_murders",
+        act: 3,
+        zone: { fr: "Aigreterre & Voie du Dracosire", en: "Rivington & Wyrm's Crossing" },
+        title: { fr: "Résoudre les meurtres du temple de la Main ouverte", en: "Solve the Open Hand Temple Murders" },
+        type: "side",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Enquêter sur l'assassinat du père Lorgan à Aigreterre et démasquer le véritable coupable derrière Brilgor.",
+          en: "Investigate Father Lorgan's murder in Rivington and uncover the real culprit behind Brilgor."
+        }
+      },
+      {
+        id: "a3_investigate_suspicious_toys",
+        act: 3,
+        zone: { fr: "Aigreterre & Voie du Dracosire", en: "Rivington & Wyrm's Crossing" },
+        title: { fr: "Enquêter sur les jouets suspects", en: "Investigate the Suspicious Toys" },
+        type: "side",
+        runs: ["hero"],
+        ponr: false,
+        desc: {
+          fr: "Découvrir les explosifs cachés dans les ours en peluche donnés aux réfugiés d'Aigreterre et remonter jusqu'à l'atelier d'Arfur.",
+          en: "Discover explosives hidden inside teddy bears given to Rivington refugees and trace them to Arfur's workshop."
+        }
+      },
+      {
+        id: "a3_help_cursed_monk_a3",
+        act: 3,
+        zone: { fr: "Aigreterre & Voie du Dracosire", en: "Rivington & Wyrm's Crossing" },
+        title: { fr: "Aider le moine maudit (Suite)", en: "Help the Cursed Monk (Continued)" },
+        type: "side",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Rapporter l'amulette sensible trouvée à Malforge auprès de Shirra Clarwen dans la crypte du temple de la Main ouverte.",
+          en: "Bring the Sentient Amulet from Grymforge to Shirra Clarwen in the Open Hand Temple crypt."
+        }
+      },
+      {
+        id: "a3_find_dribbles",
+        act: 3,
+        zone: { fr: "Aigreterre & Voie du Dracosire", en: "Rivington & Wyrm's Crossing" },
+        title: { fr: "Retrouver le clown Dribbles", en: "Find Dribbles the Clown" },
+        type: "side",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Rassembler les sept morceaux dispersés de Dribbles dans toute la Porte de Baldur pour Lucrèce au Cirque des Derniers Jours.",
+          en: "Collect all seven scattered parts of Dribbles across Baldur's Gate for Lucretious at the Circus of the Last Days."
+        }
+      },
+      {
+        id: "a3_avenge_ironhands",
+        act: 3,
+        zone: { fr: "Aigreterre & Voie du Dracosire", en: "Rivington & Wyrm's Crossing" },
+        title: { fr: "Venger les Mains-de-Fer", en: "Avenge the Ironhands" },
+        type: "side",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Retrouver Wulbren et les gnomes des Mains-de-Fer dans leur cachette sous Aigreterre pour préparer la destruction de la fonderie.",
+          en: "Find Wulbren and the Ironhand gnomes in their hideout beneath Rivington to plan the foundry sabotage."
+        }
+      },
+      {
+        id: "a3_gortash_ceremony",
+        act: 3,
+        zone: { fr: "Aigreterre & Voie du Dracosire", en: "Rivington & Wyrm's Crossing" },
+        title: { fr: "Assister au couronnement de Gortash", en: "Attend Gortash's Coronation" },
+        type: "main",
+        runs: [],
+        ponr: true,
+        ponrNote: {
+          fr: "Assister au couronnement à la Forteresse du Roc du Dracosire AVANT d'attaquer la Fonderie ou le Trône de Fer permet de sauver le duc Ravengard.",
+          en: "Attending the coronation at Wyrm's Rock Fortress BEFORE attacking the Foundry or Iron Throne lets you save Duke Ravengard."
+        },
+        desc: {
+          fr: "Se rendre à la Forteresse du Roc du Dracosire pour l'investiture d'Enver Gortash en tant qu'archiduc.",
+          en: "Go to Wyrm's Rock Fortress for Enver Gortash's inauguration as Archduke."
+        }
+      },
+      {
+        id: "a3_deal_with_devil",
+        act: 3,
+        zone: { fr: "Aigreterre & Voie du Dracosire", en: "Rivington & Wyrm's Crossing" },
+        title: { fr: "Pacter avec le diable", en: "A Devil's Fee" },
+        type: "main",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Rencontrer Raphaël à la Caresse de Sharess au sujet du Marteau orphique et de la Couronne de Karsus.",
+          en: "Meet Raphael at Sharess' Caress regarding the Orphic Hammer and the Crown of Karsus."
+        }
+      },
+
+      // =========================================================================
+      // ACTE III — VILLE BASSE & ÉGOUTS DE LA PORTE DE BALDUR
+      // =========================================================================
+      {
+        id: "a3_get_orin_netherstone",
+        act: 3,
+        zone: { fr: "Ville basse & Égouts", en: "Lower City & Sewers" },
+        title: { fr: "Obtenir la pierre nétheresse d'Orin", en: "Get Orin's Netherstone" },
+        type: "main",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Localiser le temple de Bhaal dans les tréfonds de la ville et vaincre Orin la Rouge en duel ou en combat.",
+          en: "Locate the Temple of Bhaal beneath the city and defeat Orin the Red in single combat or battle."
+        }
+      },
+      {
+        id: "a3_get_gortash_netherstone",
+        act: 3,
+        zone: { fr: "Ville basse & Égouts", en: "Lower City & Sewers" },
+        title: { fr: "Obtenir la pierre nétheresse de Gortash", en: "Get Gortash's Netherstone" },
+        type: "main",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Affronter l'archiduc Enver Gortash (ou sceller une alliance avec lui) pour récupérer sa pierre nétheresse.",
+          en: "Confront Archduke Enver Gortash (or ally with him) to claim his netherstone."
+        }
+      },
+      {
+        id: "a3_rescue_orin_victim",
+        act: 3,
+        zone: { fr: "Ville basse & Égouts", en: "Lower City & Sewers" },
+        title: { fr: "Secourir la victime d'Orin", en: "Rescue Orin's Victim" },
+        type: "main",
+        runs: ["hero"],
+        ponr: true,
+        ponrNote: {
+          fr: "Si vous déclenchez le combat contre Orin sans la convaincre d'épargner l'otage (Lae'zel, Halsin, Gale, Minthara ou Yenna), l'otage meurt.",
+          en: "Starting the fight with Orin without convincing her to spare the hostage (Lae'zel, Halsin, Gale, Minthara, or Yenna) kills them."
+        },
+        desc: {
+          fr: "Délivrer votre compagnon enlevé par Orin sur l'autel du temple de Bhaal.",
+          en: "Free your abducted companion or ally from Orin's altar in the Temple of Bhaal."
+        }
+      },
+      {
+        id: "a3_investigate_murders",
+        act: 3,
+        zone: { fr: "Ville basse & Égouts", en: "Lower City & Sewers" },
+        title: { fr: "Enquêter sur les meurtres", en: "Investigate the Murders" },
+        type: "side",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Arrêter Dolor et le tueur en série des adorateurs de Bhaal en Ville basse pour obtenir le mot de passe du Tribunal.",
+          en: "Stop Dolor and the Bhaal cult assassin in the Lower City to obtain the Murder Tribunal password."
+        }
+      },
+      {
+        id: "a3_murder_tribunal",
+        act: 3,
+        zone: { fr: "Ville basse & Égouts", en: "Lower City & Sewers" },
+        title: { fr: "Impressionner le Tribunal du meurtre", en: "Impress the Murder Tribunal" },
+        type: "side",
+        runs: ["evil", "durge"],
+        ponr: false,
+        desc: {
+          fr: "Comparaître devant Sarevok Anchev et décider de devenir un Assassin impie de Bhaal ou de le défier.",
+          en: "Face Sarevok Anchev and choose whether to become an Unholy Assassin of Bhaal or oppose him."
+        }
+      },
+      {
+        id: "a3_disable_steel_watch",
+        act: 3,
+        zone: { fr: "Ville basse & Égouts", en: "Lower City & Sewers" },
+        title: { fr: "Désactiver la Garde d'acier", en: "Disable the Steel Watch" },
+        type: "side",
+        runs: ["hero"],
+        ponr: true,
+        ponrNote: {
+          fr: "Détruire la fonderie rend immédiatement Gortash et la Forteresse du Roc du Dracosire hostiles.",
+          en: "Destroying the foundry immediately turns Gortash and Wyrm's Rock Fortress hostile."
+        },
+        desc: {
+          fr: "Infiltrer la fonderie de la Garde d'acier et détruire le neurociteur pour priver Gortash de son armée mécanique.",
+          en: "Infiltrate the Steel Watch Foundry and destroy the Neurocitor to cripple Gortash's construct army."
+        }
+      },
+      {
+        id: "a3_save_gondians",
+        act: 3,
+        zone: { fr: "Ville basse & Égouts", en: "Lower City & Sewers" },
+        title: { fr: "Sauver les Gondiens", en: "Save the Gondians" },
+        type: "side",
+        runs: ["hero"],
+        ponr: true,
+        ponrNote: {
+          fr: "Sauvez impérativement les otages du Trône de Fer AVANT de détruire la fonderie, sinon leurs colliers explosent.",
+          en: "Rescue the Iron Throne hostages BEFORE blowing up the foundry, or their collars detonate."
+        },
+        desc: {
+          fr: "Secourir Zanner Toobin et les familles gondiennes retenues dans la prison sous-marine du Trône de Fer.",
+          en: "Rescue Zanner Toobin and the Gondian families held in the underwater Iron Throne prison."
+        }
+      },
+      {
+        id: "a3_avenge_drowned",
+        act: 3,
+        zone: { fr: "Ville basse & Égouts", en: "Lower City & Sewers" },
+        title: { fr: "Venger les noyés", en: "Avenge the Drowned" },
+        type: "side",
+        runs: [],
+        ponr: true,
+        ponrNote: {
+          fr: "Doit être lancée avant ou pendant l'infiltration du Trône de Fer pour décider du sort de Redhammer.",
+          en: "Must be started before or during the Iron Throne run to decide Redhammer's fate."
+        },
+        desc: {
+          fr: "Enquêter sur la mort d'une prêtresse d'Umberlie au Temple de la Reine des flots et traquer le pilote du submersible.",
+          en: "Investigate a priestess of Umberlee's death at the Water Queen's House and confront the submersible pilot."
+        }
+      },
+      {
+        id: "a3_save_vanra",
+        act: 3,
+        zone: { fr: "Ville basse & Égouts", en: "Lower City & Sewers" },
+        title: { fr: "Sauver Vanra", en: "Save Vanra" },
+        type: "side",
+        runs: ["hero"],
+        ponr: false,
+        desc: {
+          fr: "Aider Lora à retrouver sa fille Vanra en affrontant de nouveau Tatie Ethel cachée dans la taverne de la Sirène rougissante.",
+          en: "Help Lora find her daughter Vanra by confronting Auntie Ethel again in the Blushing Mermaid."
+        }
+      },
+      {
+        id: "a3_free_artist_a3",
+        act: 3,
+        zone: { fr: "Ville basse & Égouts", en: "Lower City & Sewers" },
+        title: { fr: "Libérer l'artiste (Suite à la Porte de Baldur)", en: "Free the Artist (Baldur's Gate)" },
+        type: "side",
+        runs: ["hero"],
+        ponr: false,
+        desc: {
+          fr: "Exorciser le manoir hanté de Dame Jannath pour libérer Oskar Fevras de l'esprit vengeur de Kerri.",
+          en: "Clear the haunted Jannath Estate to free Oskar Fevras from Kerri's vengeful spirit."
+        }
+      },
+      {
+        id: "a3_stop_presses",
+        act: 3,
+        zone: { fr: "Ville basse & Égouts", en: "Lower City & Sewers" },
+        title: { fr: "Arrêter les rotatives", en: "Stop the Presses" },
+        type: "side",
+        runs: ["hero"],
+        ponr: true,
+        ponrNote: {
+          fr: "Si vous ne sabotez pas la Gazette de Baldur avant le prochain long repos, l'article diffamatoire paraît.",
+          en: "If you do not sabotage the Baldur's Mouth Gazette before your next long rest, the smear story prints."
+        },
+        desc: {
+          fr: "Infiltrer les locaux de la Gazette de Baldur pour empêcher la publication d'un article ruinant votre réputation.",
+          en: "Infiltrate Baldur's Mouth Gazette to stop a damaging hit piece from going to print."
+        }
+      },
+      {
+        id: "a3_aid_underduke",
+        act: 3,
+        zone: { fr: "Ville basse & Égouts", en: "Lower City & Sewers" },
+        title: { fr: "Aider le Sous-Duc", en: "Aid the Underduke" },
+        type: "side",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Soutenir Neuf-Doigts Keene et la Guilde face aux assauts des Zhentarim dans les bas-fonds de la Ville basse.",
+          en: "Back Nine-Fingers Keene and the Guild against Zhentarim clashes in the Lower City."
+        }
+      },
+      {
+        id: "a3_visit_emperors_hideout",
+        act: 3,
+        zone: { fr: "Ville basse & Égouts", en: "Lower City & Sewers" },
+        title: { fr: "Visiter l'ancien repaire de l'Empereur", en: "Visit the Emperor's Old Hideout" },
+        type: "side",
+        runs: [],
+        ponr: false,
+        desc: {
+          fr: "Explorer le repaire secret sous la taverne du Chant de l'Elfe et découvrir la véritable identité de l'Empereur.",
+          en: "Explore the hidden lair beneath the Elfsong Tavern and uncover the Emperor's true identity."
+        }
+      },
+      {
+        id: "a3_wyrmway",
+        act: 3,
+        zone: { fr: "Ville basse & Égouts", en: "Lower City & Sewers" },
+        title: { fr: "La Voie du Dracosire", en: "The Wyrmway" },
+        type: "companion",
+        runs: ["hero"],
+        ponr: false,
+        desc: {
+          fr: "Passer les quatre épreuves souterraines sous la Forteresse du Roc du Dracosire pour éveiller le dragon Ansur.",
+          en: "Complete the four trials beneath Wyrm's Rock Fortress to awaken the dragon Ansur."
+        }
+      },
+
+      // =========================================================================
+      // ACTE III — QUÊTES DES COMPAGNONS & ORIGINE
+      // =========================================================================
+      {
+        id: "a3_high_harper",
+        act: 3,
+        zone: { fr: "Quêtes de Compagnons & Origine (Acte III)", en: "Companion & Origin Quests (Act III)" },
+        title: { fr: "La Grande Ménestrelle (Jaheira)", en: "The High Harper (Jaheira)" },
+        type: "companion",
+        runs: ["hero"],
+        ponr: false,
+        desc: {
+          fr: "Aider Jaheira à enquêter sur la corruption des Ménestrels, affronter le Seigneur de Pierre et recruter Minsc et Bouh.",
+          en: "Help Jaheira investigate Harper infiltration, confront the Stone Lord, and recruit Minsc and Boo."
+        }
+      },
+      {
+        id: "a3_pale_elf_cazador",
+        act: 3,
+        zone: { fr: "Quêtes de Compagnons & Origine (Acte III)", en: "Companion & Origin Quests (Act III)" },
+        title: { fr: "L'Elfe pâle — Le Palais de Cazador (Astarion)", en: "The Pale Elf — Cazador's Palace (Astarion)" },
+        type: "companion",
+        runs: ["hero", "evil"],
+        ponr: false,
+        desc: {
+          fr: "Infiltrer le palais de Cazador Szarr en Ville basse et décider d'interrompre le rituel d'Ascension ou d'en faire un Vampire ascendant.",
+          en: "Infiltrate Cazador Szarr's palace in the Lower City and stop the Ascension ritual or let Astarion ascend."
+        }
+      },
+      {
+        id: "a3_daughter_darkness_viconia",
+        act: 3,
+        zone: { fr: "Quêtes de Compagnons & Origine (Acte III)", en: "Companion & Origin Quests (Act III)" },
+        title: { fr: "Fille des ténèbres — La Maison du Chagrin (Ombrecœur)", en: "Daughter of Darkness — House of Grief (Shadowheart)" },
+        type: "companion",
+        runs: ["hero", "evil"],
+        ponr: false,
+        desc: {
+          fr: "Confronter Viconia DeVir dans le cloître sharran et décider du sort des parents d'Ombrecœur.",
+          en: "Confront Viconia DeVir in the Sharran cloister and decide the fate of Shadowheart's parents."
+        }
+      },
+      {
+        id: "a3_blade_frontiers_ravengard",
+        act: 3,
+        zone: { fr: "Quêtes de Compagnons & Origine (Acte III)", en: "Companion & Origin Quests (Act III)" },
+        title: { fr: "L'Épée des Confins — Le pacte de Mizora (Wyll)", en: "The Blade of Frontiers — Mizora's Pact (Wyll)" },
+        type: "companion",
+        runs: ["hero"],
+        ponr: false,
+        desc: {
+          fr: "Choisir entre briser le pacte de Wyll ou sacrifier son âme pour localiser le grand-duc Ulder Ravengard.",
+          en: "Choose whether to break Wyll's pact or renew it to locate Grand Duke Ulder Ravengard."
+        }
+      },
+      {
+        id: "a3_wizard_waterdeep_karsus",
+        act: 3,
+        zone: { fr: "Quêtes de Compagnons & Origine (Acte III)", en: "Companion & Origin Quests (Act III)" },
+        title: { fr: "Le Magicien d'Eauprofonde — Les Annales de Karsus (Gale)", en: "The Wizard of Waterdeep — Annals of Karsus (Gale)" },
+        type: "companion",
+        runs: ["hero", "evil"],
+        ponr: false,
+        desc: {
+          fr: "Pénétrer dans le caveau secret des Sorcelleries Sundries pour lire les Annales de Karsus et rencontrer Mystra.",
+          en: "Enter Sorcerous Sundries' secret vault to read the Annals of Karsus and meet Mystra."
+        }
+      },
+      {
+        id: "a3_githyanki_warrior_orpheus",
+        act: 3,
+        zone: { fr: "Quêtes de Compagnons & Origine (Acte III)", en: "Companion & Origin Quests (Act III)" },
+        title: { fr: "La Guerrière githyanki — Libérer Orphée (Lae'zel)", en: "The Githyanki Warrior — Free Orpheus (Lae'zel)" },
+        type: "companion",
+        runs: ["hero"],
+        ponr: false,
+        desc: {
+          fr: "Infiltrer la Maison de l'Espoir en Averne pour dérober le Marteau orphique à Raphaël et libérer le prince Orphée.",
+          en: "Infiltrate the House of Hope in Avernus to steal the Orphic Hammer from Raphael and free Prince Orpheus."
+        }
+      },
+      {
+        id: "a3_fiery_friend_gortash",
+        act: 3,
+        zone: { fr: "Quêtes de Compagnons & Origine (Acte III)", en: "Companion & Origin Quests (Act III)" },
+        title: { fr: "Notre amie ardente — La vengeance contre Gortash (Karlach)", en: "Our Fiery Friend — Avenge Karlach (Karlach)" },
+        type: "companion",
+        runs: ["hero"],
+        ponr: false,
+        desc: {
+          fr: "Confronter Enver Gortash aux côtés de Karlach et décider de son avenir face à la surchauffe de son moteur infernal.",
+          en: "Confront Enver Gortash alongside Karlach and decide her fate as her infernal engine overheats."
+        }
+      },
+      {
+        id: "a3_durge_bhaal_duel",
+        act: 3,
+        zone: { fr: "Quêtes de Compagnons & Origine (Acte III)", en: "Companion & Origin Quests (Act III)" },
+        title: { fr: "La Pulsation — L'héritage de Bhaal (Sombre Pulsation)", en: "The Urge — Bhaal's Legacy (The Dark Urge)" },
+        type: "companion",
+        runs: ["durge"],
+        ponr: false,
+        desc: {
+          fr: "Affronter Orin en duel singulier au temple de Bhaal et choisir d'accepter le don de Bhaal ou de le rejeter.",
+          en: "Duel Orin in the Temple of Bhaal and choose to embrace or reject Bhaal's gift."
+        }
+      },
+
+      // =========================================================================
+      // ACTE III — FINALE
+      // =========================================================================
+      {
+        id: "a3_confront_elder_brain",
+        act: 3,
+        zone: { fr: "Ville haute & Cerveau vénérable (Finale)", en: "Upper City & Elder Brain (Endgame)" },
+        title: { fr: "Affronter le Cerveau vénérable", en: "Confront the Elder Brain" },
+        type: "main",
+        runs: [],
+        ponr: true,
+        ponrNote: {
+          fr: "POINT DE NON-RETOUR FINAL : Prendre la barque au bassin morphique verrouille définitivement toutes les quêtes de l'Acte III.",
+          en: "FINAL POINT OF NO RETURN: Taking the boat at the Morphic Pool permanently locks out all remaining Act III quests."
+        },
+        desc: {
+          fr: "Rassembler les trois pierres nétheresses, traverser la Ville haute assiégée et décider de détruire l'Absolue ou de la dominer.",
+          en: "Gather all three netherstones, push through the besieged Upper City, and destroy or dominate the Absolute."
+        }
+      }
+    ];
+
+    // =========================================================================
+    // ÉTAT, PERSISTANCE LOCALSTORAGE & SÉLECTEUR DE LANGUE
+    // =========================================================================
+    const STORAGE_KEY = "bg3_quest_tracker_quests_v1";
+    const COLLAPSE_KEY = "bg3_quest_tracker_collapsed_v1";
+    const LANG_KEY = "bg3_quest_tracker_lang_v1";
+
+    let currentLang = "fr";
+    let completedQuests = new Set();
+    let collapsedSections = new Set();
+
+    function loadState() {
+      try {
+        const savedLang = localStorage.getItem(LANG_KEY);
+        if (savedLang === "fr" || savedLang === "en") {
+          currentLang = savedLang;
+        }
+
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            completedQuests = new Set(parsed);
+          }
+        }
+
+        const rawCollapse = localStorage.getItem(COLLAPSE_KEY);
+        if (rawCollapse) {
+          const parsedCollapse = JSON.parse(rawCollapse);
+          if (Array.isArray(parsedCollapse)) {
+            collapsedSections = new Set(parsedCollapse);
+          }
+        }
+      } catch (e) {
+        console.error("Storage read error:", e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(LANG_KEY, currentLang);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([...completedQuests]));
+        localStorage.setItem(COLLAPSE_KEY, JSON.stringify([...collapsedSections]));
+      } catch (e) {
+        console.error("Storage write error:", e);
+      }
+    }
+
+    function populateSelect(selectEl, options, previousValue) {
+      selectEl.innerHTML = options
+        .map((opt) => `<option value="${escapeHtml(opt.value)}">${escapeHtml(opt.label)}</option>`)
+        .join("");
+      const exists = options.some((o) => o.value === previousValue);
+      selectEl.value = exists ? previousValue : "all";
+    }
+
+    function applyLanguageUI() {
+      const t = UI_TEXT[currentLang];
+      document.documentElement.lang = currentLang;
+      document.title = t.pageTitle;
+
+      document.getElementById("langFr").classList.toggle("active", currentLang === "fr");
+      document.getElementById("langEn").classList.toggle("active", currentLang === "en");
+
+      document.getElementById("uiTitle").textContent = t.title;
+      document.getElementById("uiSubtitle").textContent = t.subtitle;
+
+      const btnExport = document.getElementById("btnExport");
+      btnExport.textContent = t.exportBtn;
+      btnExport.title = t.exportTitle;
+
+      const btnImport = document.getElementById("btnImport");
+      btnImport.textContent = t.importBtn;
+      btnImport.title = t.importTitle;
+
+      const btnReset = document.getElementById("btnReset");
+      btnReset.textContent = t.resetBtn;
+      btnReset.title = t.resetTitle;
+
+      document.getElementById("uiGlobalProgressLabel").textContent = t.globalProgress;
+      document.getElementById("uiFiltersAria").setAttribute("aria-label", t.lblRun);
+      document.getElementById("searchInput").placeholder = t.searchPlaceholder;
+      document.getElementById("btnExpandAll").textContent = t.expandAll;
+      document.getElementById("btnCollapseAll").textContent = t.collapseAll;
+
+      document.getElementById("lblStatus").textContent = t.lblStatus;
+      document.getElementById("lblAct").textContent = t.lblAct;
+      document.getElementById("lblType").textContent = t.lblType;
+      document.getElementById("lblRun").textContent = t.lblRun;
+
+      populateSelect(document.getElementById("filterStatus"), t.statusOpts, document.getElementById("filterStatus").value);
+      populateSelect(document.getElementById("filterAct"), t.actOpts, document.getElementById("filterAct").value);
+      populateSelect(document.getElementById("filterType"), t.typeOpts, document.getElementById("filterType").value);
+      populateSelect(document.getElementById("filterRun"), t.runOpts, document.getElementById("filterRun").value);
+
+      document.getElementById("legendBar").innerHTML = t.legend
+        .map(
+          (item) =>
+            `<span class="legend-item"><span class="dot" style="background: ${item.color};"></span> ${escapeHtml(item.text)}</span>`
+        )
+        .join("");
+    }
+
+    function setLanguage(lang) {
+      if (lang !== "fr" && lang !== "en") return;
+      currentLang = lang;
+      saveState();
+      applyLanguageUI();
+      render();
+    }
+
+    function toggleQuest(id) {
+      if (completedQuests.has(id)) {
+        completedQuests.delete(id);
+      } else {
+        completedQuests.add(id);
+      }
+      saveState();
+      render();
+    }
+
+    function toggleCollapse(key) {
+      if (collapsedSections.has(key)) {
+        collapsedSections.delete(key);
+      } else {
+        collapsedSections.add(key);
+      }
+      saveState();
+      render();
+    }
+
+    function getFilteredQuests() {
+      const search = document.getElementById("searchInput").value.trim().toLowerCase();
+      const status = document.getElementById("filterStatus").value;
+      const act = document.getElementById("filterAct").value;
+      const type = document.getElementById("filterType").value;
+      const run = document.getElementById("filterRun").value;
+
+      return QUESTS_DATA.filter((q) => {
+        const isDone = completedQuests.has(q.id);
+
+        if (status === "todo" && isDone) return false;
+        if (status === "done" && !isDone) return false;
+        if (act !== "all" && String(q.act) !== act) return false;
+        if (type !== "all" && q.type !== type) return false;
+
+        if (run !== "all") {
+          if (run === "ponr") {
+            if (!q.ponr) return false;
+          } else {
+            if (!q.runs.includes(run)) return false;
+          }
+        }
+
+        if (search) {
+          const ponrText = q.ponrNote ? `${q.ponrNote.fr} ${q.ponrNote.en}` : "";
+          const haystack = `${q.title.fr} ${q.title.en} ${q.zone.fr} ${q.zone.en} ${q.desc.fr} ${q.desc.en} ${ponrText}`.toLowerCase();
+          if (!haystack.includes(search)) return false;
+        }
+
+        return true;
+      });
+    }
+
+    function updateGlobalProgress() {
+      const t = UI_TEXT[currentLang];
+      const total = QUESTS_DATA.length;
+      const done = QUESTS_DATA.filter((q) => completedQuests.has(q.id)).length;
+      const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+
+      document.getElementById("globalProgressText").textContent = t.progressFormat(done, total, pct);
+      document.getElementById("globalProgressBar").style.width = `${pct}%`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function render() {
+      updateGlobalProgress();
+
+      const t = UI_TEXT[currentLang];
+      const filtered = getFilteredQuests();
+      const root = document.getElementById("questsRoot");
+
+      if (filtered.length === 0) {
+        root.innerHTML = `<div class="empty-state">${escapeHtml(t.emptyState)}</div>`;
+        return;
+      }
+
+      const actsMap = new Map();
+      [1, 2, 3].forEach((actNum) => {
+        const actQuests = filtered.filter((q) => q.act === actNum);
+        if (actQuests.length > 0) {
+          const zonesMap = new Map();
+          actQuests.forEach((q) => {
+            const zKey = q.zone.fr;
+            if (!zonesMap.has(zKey)) {
+              zonesMap.set(zKey, { label: q.zone[currentLang], items: [] });
+            }
+            zonesMap.get(zKey).items.push(q);
+          });
+          actsMap.set(actNum, zonesMap);
+        }
+      });
+
+      let html = "";
+
+      actsMap.forEach((zonesMap, actNum) => {
+        const allActQuests = QUESTS_DATA.filter((q) => q.act === actNum);
+        const doneActCount = allActQuests.filter((q) => completedQuests.has(q.id)).length;
+        const actPct = allActQuests.length ? Math.round((doneActCount / allActQuests.length) * 100) : 0;
+
+        const actKey = `act_${actNum}`;
+        const isActCollapsed = collapsedSections.has(actKey);
+
+        html += `
+          <section class="act-section ${isActCollapsed ? "collapsed" : ""}">
+            <div class="act-header" data-collapse="${actKey}">
+              <div class="act-title-wrap">
+                <span class="chevron">▼</span>
+                <h2>${escapeHtml(ACT_LABELS[actNum][currentLang])}</h2>
+              </div>
+              <div class="act-stats">
+                <span class="act-count">${escapeHtml(t.actCountFormat(doneActCount, allActQuests.length, actPct))}</span>
+                <div class="mini-track">
+                  <div class="mini-fill" style="width: ${actPct}%;"></div>
+                </div>
+              </div>
+            </div>
+            <div class="act-body">
+        `;
+
+        zonesMap.forEach((zoneData, zoneKeyId) => {
+          const zoneKey = `zone_${actNum}_${zoneKeyId}`;
+          const isZoneCollapsed = collapsedSections.has(zoneKey);
+          const quests = zoneData.items;
+          const zoneDone = quests.filter((q) => completedQuests.has(q.id)).length;
+
+          html += `
+            <div class="zone-group ${isZoneCollapsed ? "collapsed" : ""}">
+              <div class="zone-header" data-collapse="${zoneKey}">
+                <h3>${escapeHtml(zoneData.label)}</h3>
+                <span class="zone-meta">${escapeHtml(t.zoneMetaFormat(zoneDone, quests.length, isZoneCollapsed))}</span>
+              </div>
+              <div class="quest-list">
+          `;
+
+          quests.forEach((q) => {
+            const isChecked = completedQuests.has(q.id);
+            const tMeta = TYPE_META[q.type] || TYPE_META.side;
+
+            const runBadges = q.runs
+              .map((r) => {
+                const rm = RUN_META[r];
+                return rm ? `<span class="badge ${rm.badgeClass}">${escapeHtml(rm[currentLang])}</span>` : "";
+              })
+              .join("");
+
+            const ponrBadge = q.ponr
+              ? `<span class="badge badge-ponr">${escapeHtml(t.ponrBadge)}</span>`
+              : "";
+
+            const ponrBox = q.ponr && q.ponrNote
+              ? `<div class="ponr-note"><strong>${escapeHtml(t.ponrPrefix)}</strong> ${escapeHtml(q.ponrNote[currentLang])}</div>`
+              : "";
+
+            html += `
+              <article class="quest-card ${tMeta.cardClass} ${isChecked ? "completed" : ""}">
+                <input
+                  type="checkbox"
+                  class="quest-checkbox"
+                  id="chk_${escapeHtml(q.id)}"
+                  data-quest-id="${escapeHtml(q.id)}"
+                  ${isChecked ? "checked" : ""}
+                />
+                <div class="quest-content">
+                  <div class="quest-top">
+                    <label class="quest-title" for="chk_${escapeHtml(q.id)}">${escapeHtml(q.title[currentLang])}</label>
+                    <span class="badge ${tMeta.badgeClass}">${escapeHtml(tMeta[currentLang])}</span>
+                    ${runBadges}
+                    ${ponrBadge}
+                  </div>
+                  <p class="quest-desc">${escapeHtml(q.desc[currentLang])}</p>
+                  ${ponrBox}
+                </div>
+              </article>
+            `;
+          });
+
+          html += `
+              </div>
+            </div>
+          `;
+        });
+
+        html += `
+            </div>
+          </section>
+        `;
+      });
+
+      root.innerHTML = html;
+    }
+
+    // =========================================================================
+    // ÉVÉNEMENTS
+    // =========================================================================
+    document.getElementById("langFr").addEventListener("click", () => setLanguage("fr"));
+    document.getElementById("langEn").addEventListener("click", () => setLanguage("en"));
+
+    document.getElementById("questsRoot").addEventListener("change", (e) => {
+      if (e.target.matches(".quest-checkbox")) {
+        toggleQuest(e.target.dataset.questId);
+      }
+    });
+
+    document.getElementById("questsRoot").addEventListener("click", (e) => {
+      const header = e.target.closest("[data-collapse]");
+      if (header) {
+        toggleCollapse(header.dataset.collapse);
+      }
+    });
+
+    ["searchInput", "filterStatus", "filterAct", "filterType", "filterRun"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", render);
+      document.getElementById(id).addEventListener("change", render);
+    });
+
+    document.getElementById("btnExpandAll").addEventListener("click", () => {
+      collapsedSections.clear();
+      saveState();
+      render();
+    });
+
+    document.getElementById("btnCollapseAll").addEventListener("click", () => {
+      [1, 2, 3].forEach((a) => collapsedSections.add(`act_${a}`));
+      saveState();
+      render();
+    });
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      if (confirm(UI_TEXT[currentLang].confirmReset)) {
+        completedQuests.clear();
+        saveState();
+        render();
+      }
+    });
+
+    document.getElementById("btnExport").addEventListener("click", () => {
+      const payload = {
+        game: "Baldur's Gate 3",
+        lang: currentLang,
+        exportedAt: new Date().toISOString(),
+        completedIds: [...completedQuests]
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `bg3-quests-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("btnImport").addEventListener("click", () => {
+      document.getElementById("importInput").click();
+    });
+
+    document.getElementById("importInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const t = UI_TEXT[currentLang];
+        try {
+          const data = JSON.parse(ev.target.result);
+          const ids = Array.isArray(data) ? data : data.completedIds;
+          if (!Array.isArray(ids)) {
+            alert(t.invalidJson);
+            return;
+          }
+          const validIds = new Set(QUESTS_DATA.map((q) => q.id));
+          completedQuests = new Set(ids.filter((id) => validIds.has(id)));
+          saveState();
+          render();
+          alert(t.importSuccess(completedQuests.size));
+        } catch (err) {
+          alert(t.readJsonError);
+        } finally {
+          e.target.value = "";
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // Initialisation
+    loadState();
+    applyLanguageUI();
+    render();
+  </script>
+</body>
+</html>
